@@ -1267,9 +1267,8 @@
 
         const colabAtualId = document.getElementById('disp-colaborador')?.value;
         const selecionadoPagina = ativos.find(c => c.id === colabAtualId);
-        const primeiroComFoto = ativos.find(c => c.fotoFacial);
         
-        const idDefault = selecionadoPagina ? selecionadoPagina.id : (primeiroComFoto ? primeiroComFoto.id : ativos[0]?.id);
+        const idDefault = selecionadoPagina ? selecionadoPagina.id : ativos[0]?.id;
         
         if (idDefault) selectMatch.value = idDefault;
         colabFacialReconhecido = colaboradores.find(c => c.id === selectMatch.value);
@@ -1321,7 +1320,8 @@
         let colabMatch = colaboradores.find(c => c.id === selectedId);
         
         if (!colabMatch) {
-          colabMatch = colaboradores.find(c => c.ativo !== false && c.fotoFacial) || colaboradores.find(c => c.ativo !== false);
+          const colabAtualId = document.getElementById('disp-colaborador')?.value;
+          colabMatch = colaboradores.find(c => c.id === colabAtualId) || colaboradores.find(c => c.ativo !== false);
         }
 
         if (colabMatch) {

@@ -1256,6 +1256,24 @@
       }
       document.getElementById('linha-varredura')?.classList.add('hidden');
 
+      const selectMatch = document.getElementById('select-facial-match');
+      const containerSeletor = document.getElementById('seletor-match-biometrico');
+      const ativos = colaboradores.filter(c => c.ativo !== false).sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+
+      if (selectMatch) {
+        selectMatch.innerHTML = ativos.map(c => `
+          <option value="${c.id}">${c.fotoFacial ? '⭐ [BIOMETRIA OK] ' : ''}${c.nome} (${c.matricula})</option>
+        `).join('');
+
+        const graciete = ativos.find(c => String(c.matricula) === '147913');
+        const comFoto = ativos.find(c => c.fotoFacial);
+        const idDefault = graciete ? graciete.id : (comFoto ? comFoto.id : ativos[0]?.id);
+        
+        if (idDefault) selectMatch.value = idDefault;
+        colabFacialReconhecido = colaboradores.find(c => c.id === selectMatch.value);
+      }
+      if (containerSeletor) containerSeletor.classList.remove('hidden');
+
       try {
         if (streamFacial) streamFacial.getTracks().forEach(t => t.stop());
         const v = document.getElementById('video-facial');

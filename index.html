@@ -342,8 +342,12 @@
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
           <div>
-            <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Colaborador Executante *</label>
-            <select id="insp-colaborador" onchange="verificarAvisoCinto()" class="w-full border rounded-lg p-2.5 text-sm bg-gray-50 font-semibold"></select>
+            <label class="block text-xs font-bold uppercase text-gray-700 mb-1">👤 Pesquisar Colaborador Executante *</label>
+            <div class="relative mb-2">
+              <input type="text" id="insp-busca-colaborador" oninput="filtrarColaboradoresInspecao()" placeholder="🔎 Digite o nome ou matrícula do funcionário..." class="w-full border-2 border-green-300 rounded-lg p-2 text-sm bg-white font-medium focus:outline-none focus:border-vibraGreen" />
+              <button type="button" onclick="limparBuscaInspecao()" class="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600 font-bold text-xs" title="Limpar busca">✕</button>
+            </div>
+            <select id="insp-colaborador" onchange="verificarAvisoCinto()" class="w-full border rounded-lg p-2.5 text-sm bg-white font-semibold"></select>
             <p id="aviso-nao-usa-cinto" class="hidden text-xs text-purple-700 font-bold mt-1">ℹ️ Cadastrado como "Não Utiliza Cinto".</p>
           </div>
           <div>
@@ -1806,6 +1810,45 @@
       document.getElementById('aviso-nao-usa-cinto')?.classList.toggle('hidden', !(colab && colab.naoUtilizaCinto));
     }
 
+    function filtrarColaboradoresInspecao() {
+      const busca = (document.getElementById('insp-busca-colaborador')?.value || '').toLowerCase().trim();
+      const select = document.getElementById('insp-colaborador');
+      if (!select) return;
+
+      const ativos = colaboradores.filter(c => c.ativo !== false);
+      let lista = ativos.filter(c => {
+        if (!busca) return true;
+        return (c.nome || '').toLowerCase().includes(busca) || String(c.matricula || '').includes(busca);
+      });
+
+      lista.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+
+      if (!lista.length) {
+        select.innerHTML = `<option value="">Nenhum colaborador encontrado para "${busca}"</option>`;
+        verificarAvisoCinto();
+        return;
+      }
+
+      select.innerHTML = `
+        <option value="" ${!busca ? 'selected' : ''}>-- Selecione ou pesquise o colaborador executante --</option>
+        ${lista.map(c => `
+          <option value="${c.id}">
+            ${c.nome} (${c.matricula}) - ${c.funcao}
+          </option>
+        `).join('')}
+      `;
+
+      verificarAvisoCinto();
+    }
+
+    function limparBuscaInspecao() {
+      const inp = document.getElementById('insp-busca-colaborador');
+      if (inp) {
+        inp.value = '';
+        filtrarColaboradoresInspecao();
+      }
+    }
+
     function salvarInspecao() {
       const colab = colaboradores.find(c => c.id === document.getElementById('insp-colaborador').value);
       const canvas = document.getElementById('canvas-insp');
@@ -2495,7 +2538,7 @@
       ativos.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
       const opColabAtivos = ativos.map(c => `<option value="${c.id}">${c.nome} (${c.matricula})</option>`).join('');
 
-      ['insp-colaborador', 'admin-historico-colab', 'tox-colaborador'].forEach(id => {
+      ['admin-historico-colab', 'tox-colaborador'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
           const v = el.value;
@@ -2510,6 +2553,7 @@
       }
 
       filtrarColaboradoresDispensacao();
+      filtrarColaboradoresInspecao();
       filtrarEpisDispensacao();
 
       estoque.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));

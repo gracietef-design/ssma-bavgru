@@ -1546,7 +1546,8 @@
 
     // --- 8. DISPENSAÇÃO DE EPI ---
     function filtrarColaboradoresDispensacao() {
-      const busca = (document.getElementById('disp-busca-colaborador')?.value || '').toLowerCase().trim();
+      const buscaInput = document.getElementById('disp-busca-colaborador');
+      const busca = (buscaInput?.value || '').toLowerCase().trim();
       const incluirInativos = document.getElementById('disp-incluir-inativos')?.checked;
       const select = document.getElementById('disp-colaborador');
       if (!select) return;
@@ -1573,6 +1574,10 @@
           </option>
         `).join('')}
       `;
+
+      if (!busca && select && !select.dataset.usuarioSelecionou) {
+        select.value = "";
+      }
 
       aoSelecionarColaboradorDispensacao();
     }
@@ -1614,23 +1619,30 @@
     }
 
     function aoSelecionarColaboradorDispensacao() {
-      const colabId = document.getElementById('disp-colaborador')?.value;
+      const select = document.getElementById('disp-colaborador');
+      const colabId = select?.value;
       const c = colaboradores.find(x => x.id === colabId);
       const card = document.getElementById('disp-colab-card');
-      if (!c) {
+
+      if (!c || !colabId) {
         if (card) card.classList.add('hidden');
         return;
       }
-      card.classList.remove('hidden');
+
+      if (select) select.dataset.usuarioSelecionou = "true";
+
+      if (card) card.classList.remove('hidden');
       document.getElementById('disp-colab-info').textContent = `👤 ${c.nome} (Matrícula: ${c.matricula})`;
       document.getElementById('disp-colab-cargo').textContent = `Função: ${c.funcao}`;
       const badge = document.getElementById('disp-colab-status-badge');
-      if (c.ativo !== false) {
-        badge.className = "px-2 py-0.5 rounded-full text-xs font-bold badge-ativo";
-        badge.textContent = "🟢 Colaborador Ativo";
-      } else {
-        badge.className = "px-2 py-0.5 rounded-full text-xs font-bold badge-inativo";
-        badge.textContent = "🔴 Desligado / Inativo";
+      if (badge) {
+        if (c.ativo !== false) {
+          badge.className = "px-2 py-0.5 rounded-full text-xs font-bold badge-ativo";
+          badge.textContent = "🟢 Colaborador Ativo";
+        } else {
+          badge.className = "px-2 py-0.5 rounded-full text-xs font-bold badge-inativo";
+          badge.textContent = "🔴 Desligado / Inativo";
+        }
       }
     }
 

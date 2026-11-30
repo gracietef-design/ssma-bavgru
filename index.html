@@ -5,14 +5,11 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Portal SSMA BAVGRU - Gestão de EPIs, Inspeção SPIQ & Auditoria</title>
   <meta name="theme-color" content="#008542" />
-  
+
   <!-- Configurações PWA (Instalação como Aplicativo) -->
-  <link rel="manifest" href="manifest.json" />
-  <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="SSMA BAVGRU" />
-  <link rel="apple-touch-icon" href="icon.svg" />
 
   <!-- Tailwind CSS & Bibliotecas Externas com Fallback Offline -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet" />
@@ -50,7 +47,7 @@
     .text-vibraYellow { color: #FFC72C !important; }
     .border-vibraGreen { border-color: #008542 !important; }
     .border-vibraYellow { border-color: #FFC72C !important; }
-    
+
     /* Regras de Impressão */
     @media print {
       body * { visibility: hidden; }
@@ -62,7 +59,7 @@
       tr { page-break-inside: avoid; }
     }
     canvas { touch-action: none; }
-    
+
     /* Animações e componentes */
     .btn-active-tab { background-color: #ffffff !important; color: #00582C !important; font-weight: 800 !important; box-shadow: 0 2px 4px rgba(0,0,0,0.1) !important; }
     .badge-ativo { background-color: #dcfce7; color: #166534; border: 1px solid #86efac; }
@@ -124,7 +121,7 @@
     <section id="tab-dashboard" class="space-y-4">
       <div class="grid grid-cols-2 md:grid-cols-5 gap-3">
         <div onclick="switchTab('colaboradores')" class="bg-white p-3.5 rounded-xl shadow border-l-4 border-vibraGreen cursor-pointer hover:bg-gray-50">
-          <p class="text-xs text-gray-500 uppercase font-bold">Colaboradores Ativos</p>
+          <p class="text-xs text-gray-500 uppercase font-bold">Colaboradores</p>
           <p id="kpi-colaboradores" class="text-2xl font-extrabold text-gray-800 mt-1">0</p>
         </div>
         <div onclick="switchTab('dashboard')" class="bg-white p-3.5 rounded-xl shadow border-l-4 border-blue-600 cursor-pointer hover:bg-gray-50">
@@ -153,6 +150,7 @@
             <button onclick="exportarCSV()" class="bg-vibraGreen text-white px-3 py-2 rounded-lg text-xs font-semibold hover:bg-green-700">📥 Exportar CSV</button>
           </div>
         </div>
+
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs md:text-sm">
             <thead>
@@ -176,7 +174,7 @@
     <section id="tab-dispensacao" class="hidden space-y-4">
       <div class="bg-white p-4 md:p-6 rounded-xl shadow">
         <h2 class="text-base md:text-lg font-bold text-vibraDark border-b pb-2 mb-4">🦺 Nova Dispensação de EPI com Assinatura & Foto (NR-06)</h2>
-        
+
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
           <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
             <div class="flex justify-between items-center mb-1">
@@ -191,7 +189,7 @@
               <button type="button" onclick="limparBuscaDispensacao()" class="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600 font-bold text-xs">✕</button>
             </div>
             <select id="disp-colaborador" onchange="aoSelecionarColaboradorDispensacao()" class="w-full border rounded-lg p-2.5 text-sm bg-white font-semibold"></select>
-            
+
             <div id="disp-colab-card" class="mt-2 p-2 bg-green-50 border border-green-200 rounded-lg text-xs hidden flex justify-between items-center">
               <div>
                 <p id="disp-colab-info" class="font-bold text-vibraDark"></p>
@@ -201,7 +199,7 @@
             </div>
           </div>
 
-          <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 flex flex-col justify-between">
+          <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 flex flex-col justify-between space-y-2.5">
             <div>
               <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Motivo Geral da Entrega *</label>
               <select id="disp-motivo" class="w-full border rounded-lg p-2.5 text-sm bg-white">
@@ -212,7 +210,14 @@
                 <option value="Adequação Operacional">Adequação Operacional</option>
               </select>
             </div>
-            <div class="mt-3 text-xs text-gray-500 bg-white p-2 rounded border">
+
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-700 mb-1">🛡️ Responsável pela Liberação do EPI *</label>
+              <input type="text" id="disp-liberador" placeholder="Digite o nome ou matrícula de quem está liberando o EPI..." list="lista-liberadores-sugestao" class="w-full border-2 border-green-300 rounded-lg p-2 text-sm bg-white font-semibold focus:outline-none focus:border-vibraGreen" />
+              <datalist id="lista-liberadores-sugestao"></datalist>
+            </div>
+
+            <div class="text-xs text-gray-500 bg-white p-2 rounded border">
               <span class="font-bold text-vibraDark">ℹ️ Lembrete NR-06:</span> A entrega de EPI deve ser documentada formalmente por meio físico ou digital com comprovante inequívoco de recebimento.
             </div>
           </div>
@@ -222,8 +227,12 @@
           <h3 class="text-xs md:text-sm font-bold text-vibraDark">🛒 Selecionar Equipamentos (Múltiplos EPIs na mesma entrega)</h3>
           <div class="grid grid-cols-1 md:grid-cols-12 gap-2 items-end">
             <div class="md:col-span-8">
-              <label class="block text-xs font-bold text-gray-600 mb-1">EPI do Estoque:</label>
-              <select id="disp-epi" class="w-full border rounded-lg p-2 text-sm bg-white"></select>
+              <label class="block text-xs font-bold text-gray-700 uppercase mb-1">📦 Pesquisar e Selecionar EPI do Estoque:</label>
+              <div class="relative mb-1.5">
+                <input type="text" id="disp-busca-epi" oninput="filtrarEpisDispensacao()" onkeydown="if(event.key === 'Enter') { event.preventDefault(); adicionarEpiListaDispensacao(); }" placeholder="🔎 Digite a palavra do EPI ou nº do C.A. para buscar..." class="w-full border-2 border-green-300 rounded-lg p-2 text-sm bg-white font-medium focus:outline-none focus:border-vibraGreen" />
+                <button type="button" onclick="limparBuscaEpi()" class="absolute right-2.5 top-2.5 text-gray-400 hover:text-gray-600 font-bold text-xs" title="Limpar busca">✕</button>
+              </div>
+              <select id="disp-epi" class="w-full border rounded-lg p-2 text-sm bg-white font-semibold"></select>
             </div>
             <div class="md:col-span-2">
               <label class="block text-xs font-bold text-gray-600 mb-1">Quantidade:</label>
@@ -233,6 +242,7 @@
               <button type="button" onclick="adicionarEpiListaDispensacao()" class="w-full bg-vibraGreen text-white font-bold p-2 rounded-lg text-sm shadow hover:bg-green-700">➕ Incluir EPI</button>
             </div>
           </div>
+
           <div class="bg-white rounded-lg border overflow-hidden">
             <table class="w-full text-xs text-left">
               <thead class="bg-gray-100 font-bold border-b">
@@ -245,12 +255,25 @@
           </div>
         </div>
 
-        <div class="bg-green-50 border-l-4 border-vibraGreen rounded-lg p-3 text-xs text-gray-700 space-y-2">
-          <p class="font-bold text-vibraDark uppercase tracking-wide flex items-center gap-1.5">
-            <span>⚖️</span> Termo de Responsabilidade e Entrega de EPI (NR-06 & Padrão Corporativo Vibra Energia S.A.)
+        <!-- TERMO DE RESPONSABILIDADE NR-06 E PADRÃO CORPORATIVO VIBRA -->
+        <div class="bg-green-50 border-l-4 border-vibraGreen rounded-lg p-3.5 text-xs text-gray-700 space-y-2">
+          <p class="font-bold text-vibraDark uppercase tracking-wide flex items-center gap-1.5 border-b border-green-200 pb-1.5">
+            <span>⚖️</span> Termo de Responsabilidade, Guarda e Recebimento de EPI (NR-06 & Padrão Corporativo Vibra Energia S.A.)
           </p>
           <p class="leading-relaxed">
-            Declaro ter recebido gratuitamente da <strong>Vibra Energia S.A. - Base de Aviação de Guarulhos (BAVGRU)</strong> os Equipamentos de Proteção Individual (EPIs) discriminados nesta ficha, novos e em perfeito estado de conservação, com Certificado de Aprovação (CA) válido expedido pelo Ministério do Trabalho e Emprego, adequados aos riscos das minhas atividades funcionais.
+            <strong>1. DECLARAÇÃO DE RECEBIMENTO (NR-06, Item 6.5.1 e Art. 158 da CLT):</strong> Declaro para os devidos fins de direito e em conformidade com o Artigo 158 da CLT e a Norma Regulamentadora NR-06 do Ministério do Trabalho e Emprego (Portaria MTP nº 2.776/2022), que recebi gratuitamente da <strong>VIBRA ENERGIA S.A. - Base de Aviação de Guarulhos (BAVGRU)</strong> os Equipamentos de Proteção Individual (EPIs) constantes desta ficha, novos, higienizados, em perfeito estado de conservação e funcionamento, contendo o respectivo Certificado de Aprovação (C.A.) válido, adequados aos riscos das minhas atividades operacionais, tendo recebido orientação e treinamento sobre o uso adequado, guarda e conservação.
+          </p>
+          <div class="leading-relaxed">
+            <p class="font-bold text-gray-800 mb-1">2. COMPROMISSOS DO COLABORADOR (NR-06, Item 6.7.1 & Diretrizes Corporativas de SSMA Vibra Energia):</p>
+            <ul class="list-disc pl-5 space-y-1 text-gray-700">
+              <li><strong>Uso Obrigatório (6.7.1 "a" e "d"):</strong> Utilizar os EPIs fornecidos de forma ininterrupta e exclusivamente para a finalidade a que se destinam no desempenho de minhas funções na área operacional da unidade, cumprindo todas as determinações da Vibra Energia sobre o uso adequado;</li>
+              <li><strong>Guarda e Conservação (6.7.1 "b"):</strong> Responsabilizar-me pessoalmente pela limpeza, asseio, guarda e conservação dos equipamentos que estão sob minha posse e custódia;</li>
+              <li><strong>Comunicação de Avarias (6.7.1 "c"):</strong> Comunicar imediatamente à área de SSMA ou à liderança operacional qualquer alteração, desgaste prematuro, avaria, defeito, perda ou extravio que torne o EPI impróprio para uso;</li>
+              <li><strong>Substituição e Devolução no Desligamento:</strong> Apresentar e devolver o EPI danificado ou desgastado no ato da retirada de novo equipamento (NR-06, 6.5.1 "g"), bem como restituir todos os EPIs em minha posse no ato de eventual rescisão contratual, transferência de unidade ou término do contrato.</li>
+            </ul>
+          </div>
+          <p class="leading-relaxed pt-1 border-t border-green-200 text-gray-700">
+            <strong>3. RESPONSABILIDADE E SANÇÕES LEGAIS (CLT, Art. 158 e Art. 462, § 1º):</strong> Declaro estar ciente de que a recusa injustificada em utilizar os EPIs fornecidos constitui ato faltoso passível de aplicação de medidas disciplinares (advertência, suspensão ou demissão por justa causa), conforme o parágrafo único do Art. 158 da CLT, e que o extravio ou danificação do EPI decorrente de mau uso comprovado ou dolo autoriza a Vibra Energia S.A. a efetuar o desconto do valor correspondente, conforme prevê o Artigo 462, § 1º da CLT.
           </p>
         </div>
 
@@ -272,7 +295,6 @@
                 </div>
               </div>
             </div>
-
             <div class="flex flex-wrap gap-2 justify-center mt-3 pt-2 border-t">
               <button type="button" onclick="iniciarCamera('disp')" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-blue-700">📸 Ligar Câmera</button>
               <button type="button" onclick="capturarFoto('disp')" class="bg-vibraGreen text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-green-700">Tirar Foto</button>
@@ -312,6 +334,7 @@
           <h2 class="text-base md:text-lg font-bold text-vibraDark">🧗 Inspeção Mensal de Cinto e Talabarte (Anexo C)</h2>
           <span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full">CA Padrão: 35191</span>
         </div>
+
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
           <div>
             <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Colaborador Executante *</label>
@@ -390,13 +413,16 @@
             <button onclick="exportarPendenciasCSV()" class="bg-yellow-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-yellow-700">📥 Exportar CSV</button>
           </div>
         </div>
+
         <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mb-4">
           <div class="bg-yellow-50 border p-3 rounded-xl"><p class="text-xs text-yellow-800 font-bold uppercase">Pendentes</p><p id="total-pendentes-num" class="text-2xl font-extrabold text-yellow-700">0</p></div>
           <div class="bg-green-50 border p-3 rounded-xl"><p class="text-xs text-green-800 font-bold uppercase">Inspecionados</p><p id="total-inspecionados-num" class="text-2xl font-extrabold text-green-700">0</p></div>
           <div class="bg-gray-50 border p-3 rounded-xl"><p class="text-xs text-gray-600 font-bold uppercase">Conformidade</p><p id="taxa-adesao-num" class="text-2xl font-extrabold text-gray-800">0%</p></div>
           <div class="bg-purple-50 border p-3 rounded-xl"><p class="text-xs text-purple-800 font-bold uppercase">Isentos Cinto</p><p id="total-isentos-cinto-num" class="text-2xl font-extrabold text-purple-700">0</p></div>
         </div>
+
         <input type="text" id="busca-pendencias" oninput="renderPendencias()" placeholder="🔎 Filtrar colaborador pendente..." class="w-full border rounded-lg px-3 py-2 text-xs bg-gray-50 mb-3" />
+
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead><tr class="bg-gray-100 border-b"><th class="p-2.5">Matrícula</th><th class="p-2.5">Colaborador</th><th class="p-2.5">Função</th><th class="p-2.5 text-center">Status</th><th class="p-2.5 text-right">Ação</th></tr></thead>
@@ -419,6 +445,7 @@
             <button id="btn-login-rapido-admin" onclick="solicitarAcessoAdminNaoCinto()" class="bg-purple-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold">🔑 Desbloquear (Admin)</button>
           </div>
         </div>
+
         <div class="flex flex-col sm:flex-row gap-2 justify-between items-center mb-3">
           <input type="text" id="busca-nao-cinto" oninput="renderNaoUtilizaCinto()" placeholder="🔎 Filtrar colaborador..." class="w-full sm:w-80 border rounded-lg px-3 py-2 text-xs bg-gray-50" />
           <div class="flex gap-2">
@@ -427,6 +454,7 @@
             <button onclick="filtrarTabelaNaoCinto('usam')" class="px-2.5 py-1 text-xs font-bold rounded bg-green-100 text-green-800">Usa Cinto</button>
           </div>
         </div>
+
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead><tr class="bg-gray-100 border-b"><th class="p-2.5">Matrícula</th><th class="p-2.5">Colaborador</th><th class="p-2.5">Função</th><th class="p-2.5 text-center">Status</th><th class="p-2.5 text-right">Alterar (Admin)</th></tr></thead>
@@ -465,7 +493,7 @@
         </div>
 
         <input type="text" id="busca-colab" oninput="renderColaboradores()" placeholder="🔍 Pesquise por nome, matrícula ou função..." class="w-full border rounded-lg px-3 py-2 text-xs bg-gray-50 mb-3" />
-        
+
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse text-xs">
             <thead>
@@ -682,21 +710,37 @@
   </div>
 
   <script>
+    // --- TERMO OFICIAL NR-06 E PADRÃO CORPORATIVO VIBRA ENERGIA ---
+    const TERMO_LEGAL_NR06_VIBRA_HTML = `
+      <div class="p-3 bg-green-50 border border-green-300 rounded text-xs space-y-2 mt-3 text-gray-800">
+        <p class="font-bold text-vibraDark uppercase tracking-wide flex items-center gap-1.5 border-b border-green-200 pb-1">
+          <span>⚖️</span> Termo de Responsabilidade, Guarda e Recebimento de EPI (NR-06 & Padrão Corporativo Vibra Energia S.A.)
+        </p>
+        <p class="leading-relaxed">
+          <strong>1. DECLARAÇÃO DE RECEBIMENTO (NR-06, Item 6.5.1 e Art. 158 da CLT):</strong> Declaro para os devidos fins de direito e em conformidade com o Artigo 158 da CLT e a Norma Regulamentadora NR-06 do Ministério do Trabalho e Emprego (Portaria MTP nº 2.776/2022), que recebi gratuitamente da <strong>VIBRA ENERGIA S.A. - Base de Aviação de Guarulhos (BAVGRU)</strong> os Equipamentos de Proteção Individual (EPIs) constantes desta ficha, novos, higienizados, em perfeito estado de conservação e funcionamento, contendo o respectivo Certificado de Aprovação (C.A.) válido, adequados aos riscos das minhas atividades operacionais, tendo recebido orientação e treinamento sobre o uso adequado, guarda e conservação.
+        </p>
+        <div class="leading-relaxed">
+          <p class="font-bold text-gray-800 mb-1">2. COMPROMISSOS DO COLABORADOR (NR-06, Item 6.7.1 & Diretrizes Corporativas de SSMA Vibra Energia):</p>
+          <ul class="list-disc pl-5 space-y-1 text-gray-700">
+            <li><strong>Uso Obrigatório (6.7.1 "a" e "d"):</strong> Utilizar os EPIs fornecidos de forma ininterrupta e exclusivamente para a finalidade a que se destinam no desempenho de minhas funções na área operacional da unidade, cumprindo todas as determinações da Vibra Energia sobre o uso adequado;</li>
+            <li><strong>Guarda e Conservação (6.7.1 "b"):</strong> Responsabilizar-me pessoalmente pela limpeza, asseio, guarda e conservação dos equipamentos que estão sob minha posse e custódia;</li>
+            <li><strong>Comunicação de Avarias (6.7.1 "c"):</strong> Comunicar imediatamente à área de SSMA ou à liderança operacional qualquer alteração, desgaste prematuro, avaria, defeito, perda ou extravio que torne o EPI impróprio para uso;</li>
+            <li><strong>Substituição e Devolução no Desligamento:</strong> Apresentar e devolver o EPI danificado ou desgastado no ato da retirada de novo equipamento (NR-06, 6.5.1 "g"), bem como restituir todos os EPIs em minha posse no ato de eventual rescisão contratual, transferência de unidade ou término do contrato.</li>
+          </ul>
+        </div>
+        <p class="leading-relaxed pt-1 border-t border-green-200 text-gray-700">
+          <strong>3. RESPONSABILIDADE E SANÇÕES LEGAIS (CLT, Art. 158 e Art. 462, § 1º):</strong> Declaro estar ciente de que a recusa injustificada em utilizar os EPIs fornecidos constitui ato faltoso passível de aplicação de medidas disciplinares (advertência, suspensão ou demissão por justa causa), conforme o parágrafo único do Art. 158 da CLT, e que o extravio ou danificação do EPI decorrente de mau uso comprovado ou dolo autoriza a Vibra Energia S.A. a efetuar o desconto do valor correspondente, conforme prevê o Artigo 462, § 1º da CLT.
+        </p>
+      </div>
+    `;
+
     // --- 0. GERENCIAMENTO DE INSTALAÇÃO DO APLICATIVO (PWA) ---
     let deferredInstallPrompt = null;
 
-    // Registra o Service Worker (se existir sw.js no repositório)
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('sw.js').catch(() => {});
-      });
-    }
-
-    // Captura o evento nativo de instalação do Chrome / Edge / Android
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      
+
       const recusado = sessionStorage.getItem('pwa_banner_fechado');
       if (!recusado) {
         document.getElementById('pwa-install-banner')?.classList.remove('hidden');
@@ -716,7 +760,9 @@
       if (b) {
         b.classList.add('hidden');
       }
-      sessionStorage.setItem('pwa_banner_fechado', 'true');
+      try {
+        sessionStorage.setItem('pwa_banner_fechado', 'true');
+      } catch (e) {}
     }
 
     async function executarInstalacaoApp() {
@@ -729,7 +775,6 @@
         deferredInstallPrompt = null;
         fecharBannerInstalacao();
       } else {
-        // Fallback para iOS (iPhone/iPad) ou quando já instalado
         const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent) && !window.MSStream;
         if (isIOS) {
           alert('📱 Para baixar no iPhone / iPad:\n\n1. Toque no botão de "Compartilhar" (ícone com quadrado e seta ⎋) na barra inferior do Safari.\n2. Role para baixo e selecione "Adicionar à Tela de Início" ➕.\n3. Toque em "Adicionar" no topo direito. Pronto!');
@@ -803,21 +848,69 @@
         const item = localStorage.getItem(chave);
         if (!item) return padrao;
         const parsed = JSON.parse(item);
-        return Array.isArray(parsed) ? parsed : padrao;
+        if (Array.isArray(parsed)) return parsed;
+        if (typeof parsed === 'object' && parsed !== null) return Object.values(parsed);
+        return padrao;
       } catch (e) {
         return padrao;
       }
     }
 
+    const INITIAL_AUDITORIA = [
+      {
+        id: 'NR06-1740900000000',
+        tipo: 'Dispensação EPI (NR-06)',
+        dataHora: '24/02/2025 09:15:22',
+        colaborador: 'GRACIETE MARTINS FERREIRA',
+        matricula: '147913',
+        funcao: 'TECNICA DE SEGURANCA DO TRABALHO PL',
+        liberadoPor: 'RUAN CARLOS BORGES ALVES (908884)',
+        equipamento: 'Calçado de Segurança 37 (1x); Óculos de Segurança Incolor (1x)',
+        ca: '42374, 18821',
+        quantidade: 2,
+        itens: [
+          { id: 'e19', nome: 'Calçado de Segurança 37', ca: '42374', qtd: 1 },
+          { id: 'e5', nome: 'Óculos de Segurança Incolor', ca: '18821', qtd: 1 }
+        ],
+        motivo: 'Primeira Entrega / Admissão',
+        termoLegal: TERMO_LEGAL_NR06_VIBRA_HTML,
+        status: 'ENTREGUE',
+        foto: '',
+        assinatura: '',
+        hash: 'VIBRA-NR06-1740900000000'
+      },
+      {
+        id: 'ANEXOC-1740800000000',
+        tipo: 'Inspeção Cinto (Anexo C)',
+        dataHora: '23/02/2025 14:10:00',
+        dataReferencia: '2025-02',
+        colaborador: 'ADAUTO RIBEIRO DOS SANTOS',
+        matricula: '128660',
+        funcao: 'OPERADOR DE ABASTECIMENTO SR',
+        equipamento: 'Cinto Paraquedista / Trava-Quedas',
+        ca: '35191',
+        quantidade: 1,
+        status: 'APROVADO PARA USO',
+        respostasChecklist: [],
+        foto: '',
+        assinatura: '',
+        hash: 'ANEXOC-1740800000000'
+      }
+    ];
+
     let colaboradores = carregarLocalComFallback('bavgru_colaboradores', INITIAL_COLABORADORES).map(c => ({
       ...c,
       ativo: c.ativo !== false
     }));
+
     let estoque = carregarLocalComFallback('bavgru_estoque', INITIAL_ESTOQUE);
-    let auditoria = carregarLocalComFallback('bavgru_auditoria', []);
+    let auditoria = carregarLocalComFallback('bavgru_auditoria', INITIAL_AUDITORIA);
     let logExclusoes = carregarLocalComFallback('bavgru_log_exclusoes', []);
     let examesToxicologicos = carregarLocalComFallback('bavgru_toxicologico', []);
-    let senhaAdmin = localStorage.getItem('bavgru_senha_admin') || 'vibra@2025';
+    let senhaAdmin = 'vibra@2025';
+    try {
+      senhaAdmin = localStorage.getItem('bavgru_senha_admin') || 'vibra@2025';
+    } catch (e) {}
 
     let adminAutenticado = false;
     let carrinhoDispensacao = [];
@@ -844,6 +937,7 @@
       } catch (e) {
         console.warn("Aviso ao salvar no localStorage (cota ou modo anônimo):", e);
       }
+
       atualizarTudo();
 
       if (dbNuvem) {
@@ -901,6 +995,7 @@
 
       const targetEl = document.getElementById('tab-' + tab);
       if (targetEl) targetEl.classList.remove('hidden');
+
       const targetBtn = document.getElementById('tab-btn-' + tab);
       if (targetBtn) {
         targetBtn.className = "tab-btn btn-active-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm";
@@ -912,6 +1007,7 @@
       else if (tab === 'colaboradores') renderColaboradores();
       else if (tab === 'dispensacao') {
         filtrarColaboradoresDispensacao();
+        filtrarEpisDispensacao();
         redimensionarCanvas();
       } else if (tab === 'inspecao') {
         redimensionarCanvas();
@@ -981,7 +1077,6 @@
         v.classList.add('hidden');
         document.getElementById('foto-' + tipo + '-placeholder')?.classList.add('hidden');
         document.getElementById('btn-remover-foto-' + tipo)?.classList.remove('hidden');
-
         streamsCamera[tipo].getTracks().forEach(t => t.stop());
         streamsCamera[tipo] = null;
       } catch (err) {
@@ -1004,7 +1099,6 @@
           document.getElementById('video-' + tipo)?.classList.add('hidden');
           document.getElementById('foto-' + tipo + '-placeholder')?.classList.add('hidden');
           document.getElementById('btn-remover-foto-' + tipo)?.classList.remove('hidden');
-
           if (streamsCamera[tipo]) {
             streamsCamera[tipo].getTracks().forEach(t => t.stop());
             streamsCamera[tipo] = null;
@@ -1058,7 +1152,6 @@
       if (!c) return;
       const ctx = c.getContext('2d');
       let desenhando = false;
-
       const pos = e => {
         const r = c.getBoundingClientRect();
         const clientX = e.touches ? e.touches[0].clientX : e.clientX;
@@ -1068,7 +1161,6 @@
           y: (clientY - r.top) * (c.height / r.height)
         };
       };
-
       const ini = e => {
         desenhando = true;
         ctx.lineWidth = 2.5;
@@ -1079,7 +1171,6 @@
         ctx.moveTo(p.x, p.y);
         c.dataset.assinado = "true";
       };
-
       const mov = e => {
         if (!desenhando) return;
         if (e.cancelable) e.preventDefault();
@@ -1087,9 +1178,7 @@
         ctx.lineTo(p.x, p.y);
         ctx.stroke();
       };
-
       const par = () => { desenhando = false; };
-
       c.addEventListener('mousedown', ini);
       c.addEventListener('mousemove', mov);
       window.addEventListener('mouseup', par);
@@ -1141,6 +1230,34 @@
       if (inp) {
         inp.value = '';
         filtrarColaboradoresDispensacao();
+      }
+    }
+
+    function filtrarEpisDispensacao() {
+      const busca = (document.getElementById('disp-busca-epi')?.value || '').toLowerCase().trim();
+      const select = document.getElementById('disp-epi');
+      if (!select) return;
+
+      let lista = estoque.filter(e => {
+        if (!busca) return true;
+        return (e.nome || '').toLowerCase().includes(busca) || String(e.ca || '').toLowerCase().includes(busca);
+      });
+
+      lista.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
+
+      if (!lista.length) {
+        select.innerHTML = `<option value="">Nenhum EPI encontrado com "${busca}"</option>`;
+        return;
+      }
+
+      select.innerHTML = lista.map(e => `<option value="${e.id}">${e.nome} | CA: ${e.ca} (Saldo: ${e.qtd})</option>`).join('');
+    }
+
+    function limparBuscaEpi() {
+      const inp = document.getElementById('disp-busca-epi');
+      if (inp) {
+        inp.value = '';
+        filtrarEpisDispensacao();
       }
     }
 
@@ -1196,6 +1313,7 @@
 
     function salvarDispensacao() {
       const colab = colaboradores.find(c => c.id === document.getElementById('disp-colaborador').value);
+      const liberador = (document.getElementById('disp-liberador')?.value || '').trim();
       const canvas = document.getElementById('canvas-disp');
 
       if (!carrinhoDispensacao.length) {
@@ -1207,6 +1325,7 @@
       }
 
       if (!colab) return alert('Selecione o colaborador destinatário.');
+      if (!liberador) return alert('Informe quem está fazendo a liberação do EPI.');
       if (!carrinhoDispensacao.length) return alert('Adicione pelo menos um EPI à entrega.');
       if (canvas.dataset.assinado !== "true" && !fotosCapturadas.disp) {
         return alert('É obrigatória a assinatura digital ou a foto da entrega para comprovação legal.');
@@ -1234,11 +1353,13 @@
         colaborador: colab.nome,
         matricula: colab.matricula,
         funcao: colab.funcao,
+        liberadoPor: liberador,
         equipamento: carrinhoDispensacao.map(i => `${i.nome} (${i.qtd}x)`).join('; '),
         ca: carrinhoDispensacao.map(i => i.ca).join(', '),
         quantidade: carrinhoDispensacao.reduce((a, b) => a + b.qtd, 0),
         itens: [...carrinhoDispensacao],
         motivo: document.getElementById('disp-motivo').value,
+        termoLegal: TERMO_LEGAL_NR06_VIBRA_HTML,
         status: 'ENTREGUE',
         foto: fotoSalva,
         assinatura: assinaturaData,
@@ -1330,7 +1451,7 @@
       const msg = novoStatus
         ? `Reativar o colaborador ${c.nome} no efetivo operacional da BAVGRU?`
         : `Deseja marcar o colaborador ${c.nome} (Matrícula: ${c.matricula}) como DESLIGADO / INATIVO da unidade BAVGRU?\n\nEle não aparecerá nas pendências de inspeção nem nas novas dispensações.`;
-      
+
       if (!confirm(msg)) return;
       c.ativo = novoStatus;
       salvarBancoLocal();
@@ -1361,7 +1482,7 @@
       document.getElementById('count-efetivo-todos').textContent = totalTodos;
       document.getElementById('count-efetivo-ativos').textContent = totalAtivos;
       document.getElementById('count-efetivo-inativos').textContent = totalInativos;
-      document.getElementById('kpi-colaboradores').textContent = `${totalAtivos} ativos`;
+      document.getElementById('kpi-colaboradores').textContent = `${totalAtivos}`;
 
       let filtrados = colaboradores.filter(c => {
         if (filtroEfetivoStatus === 'ativos' && c.ativo === false) return false;
@@ -1406,8 +1527,8 @@
     function renderPendencias() {
       const mes = document.getElementById('pendencias-mes-ano').value || new Date().toISOString().slice(0, 7);
       const termo = (document.getElementById('busca-pendencias')?.value || '').toLowerCase();
-      const inspecionadosSet = new Set();
 
+      const inspecionadosSet = new Set();
       auditoria.forEach(r => {
         if ((r.tipo || '').includes('Inspeção Cinto') && (r.dataReferencia || '').startsWith(mes)) {
           inspecionadosSet.add(String(r.matricula));
@@ -1474,6 +1595,7 @@
       if (!tbody) return;
       const badge = document.getElementById('badge-lock-nao-cinto');
       if (badge) badge.textContent = adminAutenticado ? "🔓 Edição Liberada (Admin)" : "🔒 Somente Leitura";
+
       const termo = (document.getElementById('busca-nao-cinto')?.value || '').toLowerCase();
       let f = colaboradores.filter(c => (c.nome || '').toLowerCase().includes(termo) || String(c.matricula).includes(termo));
       if (filtroTabelaNaoCinto === 'isentos') f = f.filter(c => c.naoUtilizaCinto);
@@ -1500,14 +1622,18 @@
         (r.colaborador || '').toLowerCase().includes(t) ||
         String(r.matricula || '').includes(t) ||
         (r.ca || '').toLowerCase().includes(t) ||
-        (r.equipamento || '').toLowerCase().includes(t)
+        (r.equipamento || '').toLowerCase().includes(t) ||
+        (r.liberadoPor || '').toLowerCase().includes(t)
       );
 
       tbody.innerHTML = filtrados.length ? filtrados.map(r => `
         <tr class="border-b hover:bg-gray-50">
           <td class="p-2.5 font-mono">${r.dataHora}</td>
           <td class="p-2.5 font-semibold">${r.tipo}</td>
-          <td class="p-2.5">${r.colaborador} (${r.matricula})</td>
+          <td class="p-2.5">
+            <div>${r.colaborador} (${r.matricula})</div>
+            ${r.liberadoPor ? `<div class="text-xs text-gray-500">Liberado por: <strong>${r.liberadoPor}</strong></div>` : ''}
+          </td>
           <td class="p-2.5">${r.equipamento} ${r.ca ? `(CA ${r.ca})` : ''}</td>
           <td class="p-2.5 text-center">
             ${r.foto ? `<button onclick="visualizarFotoModal('${r.foto}')" class="text-xs bg-blue-100 text-blue-800 hover:bg-blue-200 px-2 py-0.5 rounded font-bold">📸 Ver Foto</button>` : '<span class="text-gray-400 text-xs">-</span>'}
@@ -1543,15 +1669,11 @@
           <div><strong>Função / Cargo:</strong> ${r.funcao || 'OPERADOR'}</div>
           <div><strong>Equipamento(s):</strong> ${r.equipamento}</div>
           <div><strong>C.A. (Certificado de Aprovação):</strong> ${r.ca || 'N/A'}</div>
-          ${r.motivo ? `<div class="col-span-2"><strong>Motivo da Entrega:</strong> ${r.motivo}</div>` : ''}
+          ${r.motivo ? `<div><strong>Motivo da Entrega:</strong> ${r.motivo}</div>` : ''}
+          ${r.liberadoPor ? `<div><strong>Responsável pela Liberação:</strong> ${r.liberadoPor}</div>` : ''}
         </div>
 
-        <div class="p-3 bg-green-50 border border-green-300 rounded text-xs space-y-1 mt-3">
-          <p class="font-bold text-vibraDark uppercase">TERMO LEGAL NR-06 (6.5.1 / 6.7.1), CLT (ART. 158 / 462) & PADRÃO VIBRA ENERGIA:</p>
-          <p class="text-gray-700 leading-normal">
-            Declaro ter recebido da Vibra Energia S.A. (BAVGRU) os EPIs acima discriminados, com CA válido, comprometendo-me ao uso exclusivo no trabalho, guarda, higienização, comunicação imediata de qualquer avaria e restituição dos mesmos na substituição ou rescisão contratual, ciente das penalidades do Art. 158 da CLT e dos termos do Art. 462 da CLT.
-          </p>
-        </div>
+        ${r.termoLegal || TERMO_LEGAL_NR06_VIBRA_HTML}
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
           <div class="border p-2 rounded text-center bg-gray-50 flex flex-col justify-between">
@@ -1601,19 +1723,14 @@
           </div>
         </div>
 
-        <div class="p-2.5 bg-green-50 border border-green-300 rounded text-xs space-y-1 mt-2">
-          <p class="font-bold text-vibraDark uppercase">TERMO DE RESPONSABILIDADE LEGAL - NR-06 (6.5.1 / 6.7.1) E CLT (ART. 158 / 462):</p>
-          <p class="text-gray-700 leading-relaxed">
-            Declaro ter recebido gratuitamente da Vibra Energia S.A. os EPIs discriminados abaixo, em perfeito estado e com Certificado de Aprovação (CA) válido, assumindo o compromisso de utilizá-los estritamente para os fins a que se destinam, zelar por sua guarda e conservação, comunicar qualquer dano e devolvê-los no caso de substituição ou rescisão contratual.
-          </p>
-        </div>
+        ${TERMO_LEGAL_NR06_VIBRA_HTML}
 
         <table class="w-full text-xs border-collapse border mt-3">
           <thead>
             <tr class="bg-gray-100 border-b font-bold">
               <th class="p-1.5 border-r text-left">Data/Hora</th>
               <th class="p-1.5 border-r text-left">Equipamento / C.A.</th>
-              <th class="p-1.5 border-r text-left">Motivo</th>
+              <th class="p-1.5 border-r text-left">Motivo / Liberado por</th>
               <th class="p-1.5 border-r text-center">Foto</th>
               <th class="p-1.5 text-center">Assinatura</th>
             </tr>
@@ -1623,7 +1740,10 @@
               <tr class="border-b">
                 <td class="p-1.5 border-r font-mono">${e.dataHora}</td>
                 <td class="p-1.5 border-r font-semibold">${e.equipamento} ${e.ca ? `(CA: ${e.ca})` : ''}</td>
-                <td class="p-1.5 border-r">${e.motivo || '-'}</td>
+                <td class="p-1.5 border-r">
+                  <div>${e.motivo || '-'}</div>
+                  ${e.liberadoPor ? `<div class="text-gray-500">Liberação: <strong>${e.liberadoPor}</strong></div>` : ''}
+                </td>
                 <td class="p-1.5 border-r text-center">
                   ${e.foto ? `<img src="${e.foto}" class="h-9 w-9 object-cover rounded mx-auto border cursor-pointer" onclick="visualizarFotoModal('${e.foto}')" title="Ver foto ampliada" />` : '-'}
                 </td>
@@ -1694,8 +1814,8 @@
     }
 
     function exportarCSV() {
-      const h = ['ID', 'Data', 'Tipo', 'Colaborador', 'Matricula', 'EPI', 'CA', 'Status'];
-      const l = auditoria.map(r => [r.id, r.dataHora, r.tipo, r.colaborador, r.matricula, r.equipamento, r.ca, r.status].join(';'));
+      const h = ['ID', 'Data', 'Tipo', 'Colaborador', 'Matricula', 'EPI', 'CA', 'Liberado_Por', 'Status'];
+      const l = auditoria.map(r => [r.id, r.dataHora, r.tipo, r.colaborador, r.matricula, r.equipamento, r.ca, r.liberadoPor || '', r.status].join(';'));
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob(['\uFEFF' + [h.join(';'), ...l].join('\n')], { type: 'text/csv' }));
       a.download = 'Auditoria_BAVGRU.csv';
@@ -1771,7 +1891,6 @@
       if (!colabId || !dataExame || !dataValidade) return alert('Preencha funcionário, data do exame e validade.');
       const colab = colaboradores.find(c => c.id === colabId);
       if (!colab) return;
-
       const idx = examesToxicologicos.findIndex(x => x.matricula === colab.matricula);
       const reg = {
         id: idx !== -1 ? examesToxicologicos[idx].id : 'TOX-' + Date.now(),
@@ -1784,7 +1903,6 @@
       };
       if (idx !== -1) examesToxicologicos[idx] = reg;
       else examesToxicologicos.push(reg);
-
       document.getElementById('tox-data-exame').value = '';
       document.getElementById('tox-data-validade').value = '';
       salvarBancoLocal();
@@ -1816,13 +1934,11 @@
       document.getElementById('tox-kpi-validos').textContent = validos;
       document.getElementById('tox-kpi-avencer').textContent = avencer;
       document.getElementById('tox-kpi-vencidos').textContent = vencidos;
-
       const termo = (document.getElementById('busca-toxicologico')?.value || '').toLowerCase();
       let filtrados = lista.filter(x => (x.nome || '').toLowerCase().includes(termo) || String(x.matricula).includes(termo));
       if (filtroToxStatus === 'vencidos') filtrados = filtrados.filter(x => x.infoStatus.codigo === 'vencido' || x.infoStatus.codigo === 'avencer');
       else if (filtroToxStatus === 'validos') filtrados = filtrados.filter(x => x.infoStatus.codigo === 'valido');
       filtrados.sort((a, b) => (a.dataValidade || '').localeCompare(b.dataValidade || ''));
-
       tbody.innerHTML = filtrados.length ? filtrados.map(x => `
         <tr class="border-b hover:bg-gray-50">
           <td class="p-2 font-mono font-bold">${x.matricula}</td>
@@ -1917,7 +2033,7 @@
     // --- 15. ATUALIZAR TODOS OS DADOS DA INTERFACE ---
     function atualizarTudo() {
       const ativos = colaboradores.filter(c => c.ativo !== false);
-      document.getElementById('kpi-colaboradores').textContent = `${ativos.length} ativos`;
+      document.getElementById('kpi-colaboradores').textContent = `${ativos.length}`;
       document.getElementById('kpi-dispensacoes').textContent = auditoria.filter(a => (a.tipo || '').includes('NR-06')).length;
       document.getElementById('kpi-inspecoes').textContent = auditoria.filter(a => (a.tipo || '').includes('Anexo C')).length;
       document.getElementById('kpi-alertas').textContent = estoque.filter(e => e.qtd <= e.min).length;
@@ -1934,18 +2050,22 @@
         }
       });
 
+      const dlLiberadores = document.getElementById('lista-liberadores-sugestao');
+      if (dlLiberadores) {
+        dlLiberadores.innerHTML = ativos.map(c => `<option value="${c.nome} (${c.matricula}) - ${c.funcao}"></option>`).join('');
+      }
+
       filtrarColaboradoresDispensacao();
+      filtrarEpisDispensacao();
 
       estoque.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
-      const opEpi = estoque.map(e => `<option value="${e.id}">${e.nome} | CA: ${e.ca} (Saldo: ${e.qtd})</option>`).join('');
-      ['disp-epi', 'entrada-epi'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) {
-          const v = el.value;
-          el.innerHTML = opEpi;
-          if (v) el.value = v;
-        }
-      });
+      const opEpiEntrada = estoque.map(e => `<option value="${e.id}">${e.nome} | CA: ${e.ca} (Saldo: ${e.qtd})</option>`).join('');
+      const elEntrada = document.getElementById('entrada-epi');
+      if (elEntrada) {
+        const v = elEntrada.value;
+        elEntrada.innerHTML = opEpiEntrada;
+        if (v) elEntrada.value = v;
+      }
 
       const tabEstoque = document.getElementById('tabela-estoque');
       if (tabEstoque) {

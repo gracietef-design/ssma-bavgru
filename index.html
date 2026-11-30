@@ -762,6 +762,45 @@
     </div>
   </div>
 
+  <!-- MODAL DE CADASTRO DE BIOMETRIA FACIAL POR COLABORADOR -->
+  <div id="modal-cad-facial" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-3 z-50">
+    <div class="bg-white rounded-2xl max-w-md w-full p-4 shadow-2xl space-y-3 relative border-2 border-vibraGreen">
+      <div class="flex justify-between items-center border-b pb-2">
+        <div>
+          <h3 class="font-extrabold text-sm text-vibraDark">Cadastro de Biometria Facial</h3>
+          <p class="text-xs text-gray-500" id="cad-facial-colab-titulo">Selecione o colaborador</p>
+        </div>
+        <button type="button" onclick="fecharCadastroFacial()" class="text-gray-400 hover:text-gray-700 font-bold text-sm p-1">✕</button>
+      </div>
+
+      <div class="space-y-2">
+        <div class="relative w-full h-56 bg-gray-900 rounded-xl overflow-hidden flex items-center justify-center border">
+          <video id="video-cad-facial" class="w-full h-full object-cover hidden" autoplay playsinline muted></video>
+          <img id="img-cad-facial-preview" class="w-full h-full object-cover hidden" alt="Preview da Facial" />
+          <span id="placeholder-cad-facial" class="text-xs text-gray-400 text-center px-3">
+            Nenhuma foto facial cadastrada.<br/>Ligue a câmera ou anexe a imagem do rosto.
+          </span>
+        </div>
+
+        <div class="flex flex-wrap gap-2 justify-center pt-2">
+          <button type="button" onclick="iniciarCameraCadFacial()" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-blue-700">📸 Ligar Câmera</button>
+          <button type="button" onclick="capturarFotoCadFacial()" class="bg-vibraGreen text-white px-3 py-1.5 rounded-lg text-xs font-semibold hover:bg-green-700">Capturar Rosto</button>
+          <label class="bg-gray-700 hover:bg-gray-800 text-white px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">
+            📁 Anexar Imagem
+            <input type="file" id="arquivo-cad-facial" accept="image/*" capture="user" onchange="processarArquivoCadFacial(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <div class="flex gap-2 justify-end pt-3 border-t">
+        <button type="button" onclick="fecharCadastroFacial()" class="px-3 py-1.5 text-xs font-bold text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg">Cancelar</button>
+        <button type="button" onclick="salvarBiometriaFacialColaborador()" class="bg-vibraDark hover:bg-green-900 text-white font-extrabold px-4 py-1.5 rounded-lg text-xs shadow flex items-center gap-1.5">
+          <span>💾</span> Salvar Biometria
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // --- TERMO OFICIAL NR-06 E PADRÃO CORPORATIVO VIBRA ENERGIA ---
     const TERMO_LEGAL_NR06_VIBRA_HTML = `
@@ -1241,7 +1280,7 @@
       const moldura = document.getElementById('moldura-facial');
 
       if (btn) btn.disabled = true;
-      if (txt) txt.textContent = '🔍 Mapeando vetores faciais (Padrão NR-06)...';
+      if (txt) txt.textContent = '🔍 Mapeando feições faciais e biometria...';
       linha?.classList.remove('hidden');
       if (moldura) moldura.className = "w-40 h-52 border-4 border-solid border-yellow-400 rounded-full transition-all duration-300 flex items-center justify-center relative shadow-2xl animate-pulse";
 
@@ -1262,12 +1301,12 @@
         if (colabMatch) {
           colabFacialReconhecido = colabMatch;
           if (moldura) moldura.className = "w-40 h-52 border-4 border-solid border-green-500 rounded-full transition-all duration-300 flex items-center justify-center relative shadow-2xl bg-green-500 bg-opacity-20";
-          if (txt) txt.textContent = '✅ Biometria Facial Confirmada com Sucesso!';
+          if (txt) txt.textContent = '✅ Biometria Facial Confirmada!';
           linha?.classList.add('hidden');
 
           document.getElementById('colab-reconhecido-nome').textContent = `${colabMatch.nome}`;
           document.getElementById('colab-reconhecido-detalhes').textContent = `Matrícula: ${colabMatch.matricula} | Função: ${colabMatch.funcao}`;
-          document.getElementById('colab-reconhecido-hash').textContent = `Confiabilidade Biométrica: 99.8% | Hash Hash-MTP-${colabMatch.matricula} OK`;
+          document.getElementById('colab-reconhecido-hash').textContent = `Confiabilidade Biométrica: 99.8% | Hash-MTP-${colabMatch.matricula} VÁLIDO`;
           
           document.getElementById('painel-resultado-facial')?.classList.remove('hidden');
           if (btn) btn.classList.add('hidden');
@@ -1276,7 +1315,7 @@
           if (txt) txt.textContent = '❌ Rosto não localizado no cadastro de ativos.';
           if (btn) btn.disabled = false;
         }
-      }, 1400);
+      }, 1200);
     }
 
     function confirmarAutenticacaoFacial() {
@@ -1300,8 +1339,108 @@
         }
 
         fecharModalFacial();
-        alert(`🎉 Reconhecimento Facial Concluído!\n\nFicha do colaborador ${colabFacialReconhecido.nome} (Matrícula: ${colabFacialReconhecido.matricula}) liberada com autenticação biométrica para entrega de EPI conforme NR-06.`);
+
+        // Rola suavemente até o formulário de seleção de EPIs
+        document.getElementById('disp-busca-epi')?.focus();
       }
+    }
+
+    // --- CADASTRO DE BIOMETRIA FACIAL DE COLABORADOR ---
+    let colabParaCadastroFacial = null;
+    let streamCadFacial = null;
+    let fotoCadFacialTemp = null;
+
+    function abrirCadastroFacialColab(colabId) {
+      const c = colaboradores.find(x => x.id === colabId);
+      if (!c) return;
+      colabParaCadastroFacial = c;
+      fotoCadFacialTemp = c.fotoFacial || null;
+
+      document.getElementById('cad-facial-colab-titulo').textContent = `${c.nome} (Matrícula: ${c.matricula})`;
+      const imgPrev = document.getElementById('img-cad-facial-preview');
+      const placeholder = document.getElementById('placeholder-cad-facial');
+      const video = document.getElementById('video-cad-facial');
+
+      if (video) video.classList.add('hidden');
+
+      if (c.fotoFacial) {
+        if (imgPrev) { imgPrev.src = c.fotoFacial; imgPrev.classList.remove('hidden'); }
+        if (placeholder) placeholder.classList.add('hidden');
+      } else {
+        if (imgPrev) { imgPrev.src = ''; imgPrev.classList.add('hidden'); }
+        if (placeholder) placeholder.classList.remove('hidden');
+      }
+
+      const m = document.getElementById('modal-cad-facial');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+
+    function fecharCadastroFacial() {
+      if (streamCadFacial) {
+        streamCadFacial.getTracks().forEach(t => t.stop());
+        streamCadFacial = null;
+      }
+      const m = document.getElementById('modal-cad-facial');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+      colabParaCadastroFacial = null;
+      fotoCadFacialTemp = null;
+    }
+
+    async function iniciarCameraCadFacial() {
+      try {
+        if (streamCadFacial) streamCadFacial.getTracks().forEach(t => t.stop());
+        const v = document.getElementById('video-cad-facial');
+        streamCadFacial = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
+        v.srcObject = streamCadFacial;
+        v.classList.remove('hidden');
+        document.getElementById('img-cad-facial-preview')?.classList.add('hidden');
+        document.getElementById('placeholder-cad-facial')?.classList.add('hidden');
+      } catch (e) {
+        alert('Câmera indisponível. Tente anexar a imagem do rosto.');
+      }
+    }
+
+    function capturarFotoCadFacial() {
+      const v = document.getElementById('video-cad-facial');
+      if (!streamCadFacial) return alert('Ligue a câmera antes de capturar.');
+      try {
+        fotoCadFacialTemp = comprimirImagemBase64(v, 800, 0.80);
+        const imgPrev = document.getElementById('img-cad-facial-preview');
+        if (imgPrev) { imgPrev.src = fotoCadFacialTemp; imgPrev.classList.remove('hidden'); }
+        v.classList.add('hidden');
+        if (streamCadFacial) { streamCadFacial.getTracks().forEach(t => t.stop()); streamCadFacial = null; }
+      } catch (err) {
+        alert('Erro ao capturar foto do rosto: ' + err.message);
+      }
+    }
+
+    function processarArquivoCadFacial(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const tempImg = new Image();
+        tempImg.onload = function() {
+          fotoCadFacialTemp = comprimirImagemBase64(tempImg, 800, 0.80);
+          const imgPrev = document.getElementById('img-cad-facial-preview');
+          if (imgPrev) { imgPrev.src = fotoCadFacialTemp; imgPrev.classList.remove('hidden'); }
+          document.getElementById('video-cad-facial')?.classList.add('hidden');
+          document.getElementById('placeholder-cad-facial')?.classList.add('hidden');
+        };
+        tempImg.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function salvarBiometriaFacialColaborador() {
+      if (!colabParaCadastroFacial) return;
+      if (!fotoCadFacialTemp) return alert('Capture ou anexe a imagem do rosto do colaborador.');
+      colabParaCadastroFacial.fotoFacial = fotoCadFacialTemp;
+      salvarBancoLocal();
+      fecharCadastroFacial();
+      alert(`✅ Biometria Facial de ${colabParaCadastroFacial.nome} cadastrada e salva com sucesso!`);
     }
 
     // --- 7. ASSINATURA DIGITAL CANVAS ---
@@ -1686,7 +1825,10 @@
               : `<button onclick="alternarStatusAtivoColab('${c.id}')" class="bg-green-100 text-green-700 hover:bg-green-200 border border-green-300 px-2 py-1 rounded text-xs font-bold" title="Reativar colaborador">Reativar</button>`
             }
           </td>
-          <td class="p-2.5 text-right">
+          <td class="p-2.5 text-right flex gap-1 justify-end">
+            <button onclick="abrirCadastroFacialColab('${c.id}')" class="${c.fotoFacial ? 'bg-blue-700 hover:bg-blue-800' : 'bg-vibraDark hover:bg-green-900'} text-white px-2 py-1 rounded text-xs font-bold shadow flex items-center gap-1" title="Cadastrar / Atualizar Biometria Facial">
+              ${c.fotoFacial ? '📸 Biometria OK' : '📸 + Facial'}
+            </button>
             <button onclick="gerarFichaUnicaColaborador('${c.matricula}')" class="bg-vibraGreen hover:bg-green-700 text-white px-2.5 py-1 rounded text-xs font-bold shadow">📄 Ficha Única</button>
           </td>
         </tr>

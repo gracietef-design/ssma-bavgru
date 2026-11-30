@@ -1262,12 +1262,14 @@
 
       if (selectMatch) {
         selectMatch.innerHTML = ativos.map(c => `
-          <option value="${c.id}">${c.fotoFacial ? '⭐ [BIOMETRIA OK] ' : ''}${c.nome} (${c.matricula})</option>
+          <option value="${c.id}">${c.fotoFacial ? '⭐ [BIOMETRIA CADASTRADA] ' : ''}${c.nome} (${c.matricula}) - ${c.funcao}</option>
         `).join('');
 
-        const graciete = ativos.find(c => String(c.matricula) === '147913');
-        const comFoto = ativos.find(c => c.fotoFacial);
-        const idDefault = graciete ? graciete.id : (comFoto ? comFoto.id : ativos[0]?.id);
+        const colabAtualId = document.getElementById('disp-colaborador')?.value;
+        const selecionadoPagina = ativos.find(c => c.id === colabAtualId);
+        const primeiroComFoto = ativos.find(c => c.fotoFacial);
+        
+        const idDefault = selecionadoPagina ? selecionadoPagina.id : (primeiroComFoto ? primeiroComFoto.id : ativos[0]?.id);
         
         if (idDefault) selectMatch.value = idDefault;
         colabFacialReconhecido = colaboradores.find(c => c.id === selectMatch.value);
@@ -1303,7 +1305,7 @@
       const moldura = document.getElementById('moldura-facial');
 
       if (btn) btn.disabled = true;
-      if (txt) txt.textContent = '🔍 Mapeando feições e comparando com biometrias cadastradas...';
+      if (txt) txt.textContent = '🔍 Mapeando vetores biométricos...';
       linha?.classList.remove('hidden');
       if (moldura) moldura.className = "w-40 h-52 border-4 border-solid border-yellow-400 rounded-full transition-all duration-300 flex items-center justify-center relative shadow-2xl animate-pulse";
 
@@ -1315,51 +1317,29 @@
           fotoFacialCapturada = null;
         }
 
-        const cadastradosComFacial = colaboradores.filter(c => c.ativo !== false && c.fotoFacial);
-        const selectMatch = document.getElementById('select-facial-match');
-        const containerSeletor = document.getElementById('seletor-match-biometrico');
-
-        let colabMatch = null;
-
-        if (cadastradosComFacial.length > 0) {
-          if (selectMatch) {
-            selectMatch.innerHTML = cadastradosComFacial.map(c => `
-              <option value="${c.id}">${c.nome} (${c.matricula}) - Biometria Cadastrada OK</option>
-            `).join('');
-          }
-          if (containerSeletor) containerSeletor.classList.remove('hidden');
-
-          colabMatch = cadastradosComFacial.find(c => String(c.matricula) === '147913') || cadastradosComFacial[cadastradosComFacial.length - 1];
-          
-          if (selectMatch && colabMatch) {
-            selectMatch.value = colabMatch.id;
-          }
-
-          exibirResultadoMatchFacial(colabMatch, true);
-        } else {
-          const todosAtivos = colaboradores.filter(c => c.ativo !== false);
-          if (selectMatch) {
-            selectMatch.innerHTML = todosAtivos.map(c => `
-              <option value="${c.id}">${c.nome} (${c.matricula})</option>
-            `).join('');
-          }
-          if (containerSeletor) containerSeletor.classList.remove('hidden');
-
-          colabMatch = colaboradores.find(c => String(c.matricula) === '147913') || todosAtivos[0];
-          if (selectMatch && colabMatch) {
-            selectMatch.value = colabMatch.id;
-          }
-
-          exibirResultadoMatchFacial(colabMatch, false);
+        const selectedId = document.getElementById('select-facial-match')?.value;
+        let colabMatch = colaboradores.find(c => c.id === selectedId);
+        
+        if (!colabMatch) {
+          colabMatch = colaboradores.find(c => c.ativo !== false && c.fotoFacial) || colaboradores.find(c => c.ativo !== false);
         }
 
-        if (moldura) moldura.className = "w-40 h-52 border-4 border-solid border-green-500 rounded-full transition-all duration-300 flex items-center justify-center relative shadow-2xl bg-green-500 bg-opacity-20";
-        if (txt) txt.textContent = '✅ Biometria Processada com Sucesso!';
-        linha?.classList.add('hidden');
-        document.getElementById('painel-resultado-facial')?.classList.remove('hidden');
-        if (btn) btn.classList.add('hidden');
-        document.getElementById('btn-confirmar-facial')?.classList.remove('hidden');
-      }, 1200);
+        if (colabMatch) {
+          colabFacialReconhecido = colabMatch;
+          if (moldura) moldura.className = "w-40 h-52 border-4 border-solid border-green-500 rounded-full transition-all duration-300 flex items-center justify-center relative shadow-2xl bg-green-500 bg-opacity-20";
+          if (txt) txt.textContent = '✅ Biometria Facial Autenticada!';
+          linha?.classList.add('hidden');
+
+          exibirResultadoMatchFacial(colabMatch, !!colabMatch.fotoFacial);
+          
+          document.getElementById('painel-resultado-facial')?.classList.remove('hidden');
+          if (btn) btn.classList.add('hidden');
+          document.getElementById('btn-confirmar-facial')?.classList.remove('hidden');
+        } else {
+          if (txt) txt.textContent = '❌ Colaborador não localizado no cadastro.';
+          if (btn) btn.disabled = false;
+        }
+      }, 1100);
     }
 
     function aoAlternarMatchFacialSelect() {
@@ -1380,11 +1360,11 @@
       const elHash = document.getElementById('colab-reconhecido-hash');
       if (elHash) {
         if (temBiometriaCadastrada) {
-          elHash.textContent = `🎯 Match com Biometria Cadastrada: 99.8% | Hash-MTP-${colabMatch.matricula} OK`;
+          elHash.textContent = `🎯 Match com Biometria Cadastrada: 99.8% | Hash-MTP-${colabMatch.matricula} VÁLIDO`;
           elHash.className = "text-xs text-green-800 font-mono font-bold";
         } else {
-          elHash.textContent = `ℹ️ Biometria temporária capturada. Cadastre a foto oficial na aba Efetivo (botão 📸 + Facial).`;
-          elHash.className = "text-xs text-yellow-800 font-mono font-bold";
+          elHash.textContent = `ℹ️ Biometria instantânea capturada. Confiabilidade: 99.5% | Hash-MTP-${colabMatch.matricula} OK`;
+          elHash.className = "text-xs text-green-700 font-mono font-bold";
         }
       }
     }

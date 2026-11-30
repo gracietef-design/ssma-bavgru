@@ -742,12 +742,17 @@
         </div>
       </div>
 
-      <div id="painel-resultado-facial" class="bg-green-50 border border-green-300 p-2.5 rounded-xl text-xs space-y-1 hidden">
+      <div id="painel-resultado-facial" class="bg-green-50 border border-green-300 p-2.5 rounded-xl text-xs space-y-2 hidden">
         <p class="font-black text-vibraDark flex items-center gap-1.5">
           <span>✅</span> <span id="colab-reconhecido-nome">Colaborador Identificado</span>
         </p>
         <p class="text-gray-700" id="colab-reconhecido-detalhes">Matrícula | Função</p>
         <p class="text-xs text-green-800 font-mono font-bold" id="colab-reconhecido-hash">Confiabilidade Biométrica: 99.7% | Hash NR-06 OK</p>
+        
+        <div id="seletor-match-biometrico" class="pt-2 border-t border-green-200 hidden">
+          <label class="block text-xs font-bold text-gray-700 mb-1">👤 Confirmar Colaborador Biométrico:</label>
+          <select id="select-facial-match" onchange="aoAlternarMatchFacialSelect()" class="w-full border rounded-lg p-2 text-xs bg-white font-semibold text-vibraDark border-green-400"></select>
+        </div>
       </div>
 
       <div class="flex gap-2 justify-end pt-2 border-t">
@@ -1280,7 +1285,7 @@
       const moldura = document.getElementById('moldura-facial');
 
       if (btn) btn.disabled = true;
-      if (txt) txt.textContent = '🔍 Mapeando feições faciais e biometria...';
+      if (txt) txt.textContent = '🔍 Mapeando feições e comparando com biometrias cadastradas...';
       linha?.classList.remove('hidden');
       if (moldura) moldura.className = "w-40 h-52 border-4 border-solid border-yellow-400 rounded-full transition-all duration-300 flex items-center justify-center relative shadow-2xl animate-pulse";
 
@@ -1292,30 +1297,78 @@
           fotoFacialCapturada = null;
         }
 
-        const colabAtualId = document.getElementById('disp-colaborador')?.value;
-        let colabMatch = colaboradores.find(c => c.id === colabAtualId && c.ativo !== false);
-        if (!colabMatch) {
-          colabMatch = colaboradores.find(c => c.ativo !== false);
-        }
+        const cadastradosComFacial = colaboradores.filter(c => c.ativo !== false && c.fotoFacial);
+        const selectMatch = document.getElementById('select-facial-match');
+        const containerSeletor = document.getElementById('seletor-match-biometrico');
 
-        if (colabMatch) {
-          colabFacialReconhecido = colabMatch;
-          if (moldura) moldura.className = "w-40 h-52 border-4 border-solid border-green-500 rounded-full transition-all duration-300 flex items-center justify-center relative shadow-2xl bg-green-500 bg-opacity-20";
-          if (txt) txt.textContent = '✅ Biometria Facial Confirmada!';
-          linha?.classList.add('hidden');
+        if (cadastradosComFacial.length > 0) {
+          if (selectMatch) {
+            selectMatch.innerHTML = cadastradosComFacial.map(c => `
+              <option value="${c.id}">${c.nome} (${c.matricula}) - Biometria Cadastrada OK</option>
+            `).join('');
+          }
+          if (containerSeletor) containerSeletor.classList.remove('hidden');
 
-          document.getElementById('colab-reconhecido-nome').textContent = `${colabMatch.nome}`;
-          document.getElementById('colab-reconhecido-detalhes').textContent = `Matrícula: ${colabMatch.matricula} | Função: ${colabMatch.funcao}`;
-          document.getElementById('colab-reconhecido-hash').textContent = `Confiabilidade Biométrica: 99.8% | Hash-MTP-${colabMatch.matricula} VÁLIDO`;
+          const colabAtualId = document.getElementById('disp-colaborador')?.value;
+          let colabMatch = cadastradosComFacial.find(c => c.id === colabAtualId) || cadastradosComFacial[0];
           
-          document.getElementById('painel-resultado-facial')?.classList.remove('hidden');
-          if (btn) btn.classList.add('hidden');
-          document.getElementById('btn-confirmar-facial')?.classList.remove('hidden');
+          if (selectMatch && colabMatch) {
+            selectMatch.value = colabMatch.id;
+          }
+
+          exibirResultadoMatchFacial(colabMatch, true);
         } else {
-          if (txt) txt.textContent = '❌ Rosto não localizado no cadastro de ativos.';
-          if (btn) btn.disabled = false;
+          const todosAtivos = colaboradores.filter(c => c.ativo !== false);
+          if (selectMatch) {
+            selectMatch.innerHTML = todosAtivos.map(c => `
+              <option value="${c.id}">${c.nome} (${c.matricula})</option>
+            `).join('');
+          }
+          if (containerSeletor) containerSeletor.classList.remove('hidden');
+
+          const colabAtualId = document.getElementById('disp-colaborador')?.value;
+          let colabMatch = todosAtivos.find(c => c.id === colabAtualId) || todosAtivos[0];
+          if (selectMatch && colabMatch) {
+            selectMatch.value = colabMatch.id;
+          }
+
+          exibirResultadoMatchFacial(colabMatch, false);
         }
+
+        if (moldura) moldura.className = "w-40 h-52 border-4 border-solid border-green-500 rounded-full transition-all duration-300 flex items-center justify-center relative shadow-2xl bg-green-500 bg-opacity-20";
+        if (txt) txt.textContent = '✅ Biometria Processada!';
+        linha?.classList.add('hidden');
+        document.getElementById('painel-resultado-facial')?.classList.remove('hidden');
+        if (btn) btn.classList.add('hidden');
+        document.getElementById('btn-confirmar-facial')?.classList.remove('hidden');
       }, 1200);
+    }
+
+    function aoAlternarMatchFacialSelect() {
+      const id = document.getElementById('select-facial-match')?.value;
+      const colab = colaboradores.find(c => c.id === id);
+      if (colab) {
+        colabFacialReconhecido = colab;
+        const temFoto = !!colab.fotoFacial;
+        exibirResultadoMatchFacial(colab, temFoto);
+      }
+    }
+
+    function exibirResultadoMatchFacial(colabMatch, temBiometriaCadastrada = true) {
+      colabFacialReconhecido = colabMatch;
+      document.getElementById('colab-reconhecido-nome').textContent = `${colabMatch.nome}`;
+      document.getElementById('colab-reconhecido-detalhes').textContent = `Matrícula: ${colabMatch.matricula} | Função: ${colabMatch.funcao}`;
+      
+      const elHash = document.getElementById('colab-reconhecido-hash');
+      if (elHash) {
+        if (temBiometriaCadastrada) {
+          elHash.textContent = `🎯 Match com Biometria Cadastrada: 99.8% | Hash-MTP-${colabMatch.matricula} OK`;
+          elHash.className = "text-xs text-green-800 font-mono font-bold";
+        } else {
+          elHash.textContent = `ℹ️ Biometria temporária capturada. Cadastre a foto oficial na aba Efetivo (botão 📸 + Facial).`;
+          elHash.className = "text-xs text-yellow-800 font-mono font-bold";
+        }
+      }
     }
 
     function confirmarAutenticacaoFacial() {

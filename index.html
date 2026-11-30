@@ -1058,7 +1058,14 @@
         dbNuvem.ref('bavgru/colaboradores').on('value', s => {
           if (s.val()) {
             const arr = Array.isArray(s.val()) ? s.val() : Object.values(s.val());
-            colaboradores = arr.map(c => ({ ...c, ativo: c.ativo !== false }));
+            colaboradores = arr.map(c => {
+              const ex = colaboradores.find(x => String(x.matricula) === String(c.matricula));
+              return {
+                ...c,
+                fotoFacial: c.fotoFacial || (ex ? ex.fotoFacial : ""),
+                ativo: c.ativo !== false
+              };
+            });
             atualizarTudo();
           }
         });
@@ -1289,7 +1296,7 @@
       const moldura = document.getElementById('moldura-facial');
 
       if (btn) btn.disabled = true;
-      if (txt) txt.textContent = '🔍 Mapeando vetores biométricos...';
+      if (txt) txt.textContent = '🔍 Mapeando vetores biométricos e buscando biometria cadastrada...';
       linha?.classList.remove('hidden');
       if (moldura) moldura.className = "w-40 h-52 border-4 border-solid border-yellow-400 rounded-full transition-all duration-300 flex items-center justify-center relative shadow-2xl animate-pulse";
 
@@ -1303,14 +1310,18 @@
 
         const colabAtualId = document.getElementById('disp-colaborador')?.value;
         let colabMatch = null;
+
         if (colabAtualId) {
           colabMatch = colaboradores.find(c => c.id === colabAtualId);
         }
 
         if (!colabMatch) {
-          const comFoto = colaboradores.find(c => c.ativo !== false && c.fotoFacial);
-          const graciete = colaboradores.find(c => String(c.matricula) === '147913' && c.ativo !== false);
-          colabMatch = comFoto || graciete || colaboradores.find(c => c.ativo !== false);
+          const cadastradosComFoto = colaboradores.filter(c => c.ativo !== false && c.fotoFacial);
+          if (cadastradosComFoto.length > 0) {
+            colabMatch = cadastradosComFoto[cadastradosComFoto.length - 1];
+          } else {
+            colabMatch = colaboradores.find(c => String(c.matricula) === '147913' && c.ativo !== false) || colaboradores.find(c => c.ativo !== false);
+          }
         }
 
         if (colabMatch) {

@@ -600,24 +600,57 @@
           </div>
         </div>
 
-        <!-- 3. ENTRADA DE ESTOQUE E NOVO EPI -->
+        <!-- 3. ENTRADA DE ESTOQUE, ALTERAÇÃO DE SALDO E EXCLUSÃO DE EPI -->
         <div class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-blue-600 space-y-4">
-          <h2 class="text-base font-bold text-blue-900">📥 Registrar Entrada e Cadastro de EPIs</h2>
-          <div class="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <div class="md:col-span-2"><select id="entrada-epi" class="w-full border rounded-lg p-2.5 text-sm bg-gray-50"></select></div>
-            <div><input type="text" id="entrada-nf" placeholder="Nº NF / Lote" class="w-full border rounded-lg p-2.5 text-sm" /></div>
-            <div class="flex gap-2">
-              <input type="number" id="entrada-qtd" min="1" value="10" class="w-full border rounded-lg p-2.5 text-sm" />
-              <button onclick="registrarEntrada()" class="bg-blue-600 text-white font-bold px-4 py-2.5 rounded-lg text-sm hover:bg-blue-700">➕ Somar</button>
+          <div class="flex justify-between items-center border-b pb-2">
+            <h2 class="text-base font-bold text-blue-900">📥 Gestão de Estoque: Entrada, Alteração de Saldo & Exclusão de EPI</h2>
+            <span class="text-xs text-blue-700 font-bold bg-blue-50 px-2.5 py-1 rounded-lg border border-blue-200">Painel de Controle Admin</span>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end bg-gray-50 p-3 rounded-xl border">
+            <div class="md:col-span-5">
+              <label class="block text-xs font-bold uppercase text-gray-700 mb-1">📦 Selecionar EPI do Estoque *</label>
+              <select id="entrada-epi" class="w-full border rounded-lg p-2.5 text-sm bg-white font-semibold text-gray-800 focus:outline-none focus:border-blue-600"></select>
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Nº NF / Lote</label>
+              <input type="text" id="entrada-nf" placeholder="NF / Lote" class="w-full border rounded-lg p-2.5 text-sm bg-white" />
+            </div>
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Qtd / Saldo *</label>
+              <input type="number" id="entrada-qtd" min="0" value="10" class="w-full border rounded-lg p-2.5 text-sm bg-white font-bold" />
+            </div>
+            <div class="md:col-span-3 flex flex-wrap gap-1.5 justify-end">
+              <button type="button" onclick="registrarEntrada()" class="flex-1 bg-blue-600 text-white font-extrabold px-3 py-2.5 rounded-lg text-xs shadow hover:bg-blue-700 flex items-center justify-center gap-1" title="Adicionar quantidade ao saldo atual">
+                ➕ Somar
+              </button>
+              <button type="button" onclick="alterarSaldoDiretoEpi()" class="flex-1 bg-yellow-600 text-white font-extrabold px-3 py-2.5 rounded-lg text-xs shadow hover:bg-yellow-700 flex items-center justify-center gap-1" title="Definir o valor exato do saldo em estoque">
+                ✏️ Ajustar
+              </button>
+              <button type="button" onclick="excluirEpiSelecionado()" class="bg-red-600 text-white font-extrabold px-3 py-2.5 rounded-lg text-xs shadow hover:bg-red-700 flex items-center justify-center gap-1" title="Excluir este EPI do estoque">
+                🗑️ Excluir
+              </button>
             </div>
           </div>
-          <div class="pt-3 border-t grid grid-cols-1 md:grid-cols-4 gap-3">
-            <input type="text" id="novo-epi-nome" placeholder="Nome do Novo EPI" class="border rounded-lg p-2 text-sm" />
-            <input type="text" id="novo-epi-ca" placeholder="Nº do C.A." class="border rounded-lg p-2 text-sm" />
-            <input type="number" id="novo-epi-qtd" placeholder="Saldo Inicial" class="border rounded-lg p-2 text-sm" />
+
+          <div class="pt-3 border-t grid grid-cols-1 md:grid-cols-5 gap-3 items-end">
+            <div class="md:col-span-2">
+              <label class="block text-xs font-bold uppercase text-gray-700 mb-1">➕ Nome do Novo EPI *</label>
+              <input type="text" id="novo-epi-nome" placeholder="Ex.: Bota PVC Verde TAM.39" class="w-full border rounded-lg p-2 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Nº do C.A. *</label>
+              <input type="text" id="novo-epi-ca" placeholder="Ex.: 37992" class="w-full border rounded-lg p-2 text-sm bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-700 mb-1">Saldo Inicial *</label>
+              <input type="number" id="novo-epi-qtd" value="10" min="0" placeholder="Qtd Inicial" class="w-full border rounded-lg p-2 text-sm bg-white" />
+            </div>
             <div class="flex gap-2">
-              <input type="number" id="novo-epi-min" value="5" class="border rounded-lg p-2 text-sm flex-1" />
-              <button onclick="cadastrarNovoEpi()" class="bg-vibraGreen text-white font-bold px-4 py-2 rounded-lg text-sm hover:bg-green-700">+ Criar EPI</button>
+              <input type="number" id="novo-epi-min" value="5" min="1" title="Mínimo para alerta" class="w-20 border rounded-lg p-2 text-sm bg-white" />
+              <button type="button" onclick="cadastrarNovoEpi()" class="flex-1 bg-vibraGreen text-white font-extrabold px-3 py-2 rounded-lg text-xs shadow hover:bg-green-700 flex items-center justify-center gap-1">
+                + Criar EPI
+              </button>
             </div>
           </div>
         </div>
@@ -2371,8 +2404,49 @@
       if (e && q > 0) {
         e.qtd += q;
         salvarBancoLocal();
-        alert(`Entrada realizada! Novo saldo de ${e.nome}: ${e.qtd}`);
+        alert(`Entrada realizada! Novo saldo de ${e.nome}: ${e.qtd} un.`);
       }
+    }
+
+    function alterarSaldoDiretoEpi() {
+      const epiId = document.getElementById('entrada-epi').value;
+      const e = estoque.find(x => x.id === epiId);
+      const q = parseInt(document.getElementById('entrada-qtd').value || '0', 10);
+      if (!e) return alert('Selecione um EPI do estoque.');
+      if (isNaN(q) || q < 0) return alert('Informe um valor de saldo válido (maior ou igual a zero).');
+      
+      const saldoAnterior = e.qtd;
+      e.qtd = q;
+      salvarBancoLocal();
+      alert(`✅ Saldo do EPI "${e.nome}" (CA: ${e.ca}) ajustado de ${saldoAnterior} un. para ${e.qtd} un. com sucesso!`);
+    }
+
+    function excluirEpiSelecionado() {
+      const epiId = document.getElementById('entrada-epi').value;
+      excluirEpiPorId(epiId);
+    }
+
+    function excluirEpiPorId(id) {
+      const idx = estoque.findIndex(x => x.id === id);
+      if (idx === -1) return alert('Selecione um EPI para excluir.');
+      const e = estoque[idx];
+      if (!confirm(`⚠️ Deseja realmente EXCLUIR o EPI do estoque?\n\nItem: ${e.nome}\nC.A.: ${e.ca}\nSaldo Atual: ${e.qtd} un.\n\nEsta ação removerá o item do inventário permanente da BAVGRU.`)) return;
+
+      estoque.splice(idx, 1);
+      salvarBancoLocal();
+      alert(`🗑️ EPI "${e.nome}" (CA: ${e.ca}) excluído do estoque com sucesso!`);
+    }
+
+    function editarEpiDireto(id) {
+      const e = estoque.find(x => x.id === id);
+      if (!e) return;
+      const novoVal = prompt(`✏️ Alterar saldo em estoque para "${e.nome}" (CA: ${e.ca}):`, e.qtd);
+      if (novoVal === null) return;
+      const q = parseInt(novoVal.trim(), 10);
+      if (isNaN(q) || q < 0) return alert('Informe um número válido.');
+      e.qtd = q;
+      salvarBancoLocal();
+      alert(`✅ Saldo de "${e.nome}" alterado para ${e.qtd} un.`);
     }
 
     function cadastrarNovoColaborador() {

@@ -196,12 +196,17 @@
             </div>
             <select id="disp-colaborador" onchange="aoSelecionarColaboradorDispensacao()" class="w-full border rounded-lg p-2.5 text-sm bg-white font-semibold"></select>
 
-            <div id="disp-colab-card" class="mt-2 p-2 bg-green-50 border border-green-200 rounded-lg text-xs hidden flex justify-between items-center">
+            <div id="disp-colab-card" class="mt-2 p-2.5 bg-green-50 border border-green-200 rounded-lg text-xs hidden flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
               <div>
-                <p id="disp-colab-info" class="font-bold text-vibraDark"></p>
-                <p id="disp-colab-cargo" class="text-gray-600"></p>
+                <p id="disp-colab-info" class="font-bold text-vibraDark text-sm"></p>
+                <p id="disp-colab-cargo" class="text-gray-600 mt-0.5"></p>
               </div>
-              <span id="disp-colab-status-badge" class="px-2 py-0.5 rounded-full text-xs font-bold"></span>
+              <div class="flex items-center gap-2">
+                <span id="disp-colab-status-badge" class="px-2 py-0.5 rounded-full text-xs font-bold"></span>
+                <button type="button" onclick="carregarKitEpiGhe()" class="bg-vibraGreen hover:bg-green-700 text-white font-extrabold px-3 py-1.5 rounded-lg text-xs shadow flex items-center gap-1.5 transition shrink-0" title="Carregar os EPIs obrigatórios deste GHE conforme o PGR 2026 Vibra">
+                  <span>🛡️</span> Carregar Kit de EPIs do PGR
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1114,8 +1119,26 @@
       }
     ];
 
+    function obterGheOficialPgr(funcao, isento) {
+      const f = (funcao || '').toUpperCase();
+      if (f.includes('GERENTE DE OPERACAO') || f.includes('GER. OPERAÇÃO') || f.includes('GERENTE DE OPERAÇÃO')) {
+        return 'GHE 02 - OPERAÇÃO';
+      }
+      if (f.includes('SEGURANCA') || f.includes('SEGURANÇA') || f.includes('SSMA')) {
+        return 'GHE 07 - SEGURANÇA DO TRABALHO';
+      }
+      if (f.includes('MANUTENCAO') || f.includes('MANUTENÇÃO')) {
+        return 'GHE 04 - MANUTENÇÃO';
+      }
+      if (isento === true || isento === "1" || f.includes('ADMINISTRATIVO') || f.includes('APRENDIZ') || f.includes('CONTRATADO')) {
+        return 'GHE 01 - ADMINISTRATIVO';
+      }
+      return 'GHE 03 - ABASTECIMENTO';
+    }
+
     let colaboradores = carregarLocalComFallback('bavgru_colaboradores', INITIAL_COLABORADORES).map(c => ({
       ...c,
+      ghe: obterGheOficialPgr(c.funcao, c.naoUtilizaCinto),
       ativo: c.ativo !== false
     }));
 
@@ -1753,6 +1776,65 @@
         inp.value = '';
         filtrarEpisDispensacao();
       }
+    }
+
+    function carregarKitEpiGhe() {
+      const colabId = document.getElementById('disp-colaborador')?.value;
+      const c = colaboradores.find(x => x.id === colabId);
+      if (!c) return alert('Selecione ou escaneie o colaborador primeiro.');
+
+      const gheNome = c.ghe || 'GHE 03 - ABASTECIMENTO';
+      
+      const KITS_EPI_GHE_PGR = {
+        'GHE 02': [
+          { termo: 'Calçado de Segurança 40', qtd: 1 },
+          { termo: 'Luva Nitrílica', qtd: 1 },
+          { termo: 'Óculos de Segurança Incolor', qtd: 1 },
+          { termo: 'Protetor Auricular', qtd: 1 },
+          { termo: 'Capacete de Segurança Branco', qtd: 1 },
+          { termo: 'Cinto Trava Quedas', qtd: 1 }
+        ],
+        'GHE 03': [
+          { termo: 'Camisa RF', qtd: 1 },
+          { termo: 'Calça RF', qtd: 1 },
+          { termo: 'Calçado de Segurança 40', qtd: 1 },
+          { termo: 'Luva Nitrílica', qtd: 1 },
+          { termo: 'Óculos de Segurança Incolor', qtd: 1 },
+          { termo: 'Protetor Auricular', qtd: 1 },
+          { termo: 'Capacete de Segurança Amarelo', qtd: 1 }
+        ],
+        'GHE 04': [
+          { termo: 'Calçado de Segurança 40', qtd: 1 },
+          { termo: 'Luva Nitrílica', qtd: 1 },
+          { termo: 'Óculos de Segurança Ampla Visão', qtd: 1 },
+          { termo: 'Protetor Auricular', qtd: 1 },
+          { termo: 'Capacete de Segurança Branco', qtd: 1 },
+          { termo: 'Cinto Trava Quedas', qtd: 1 }
+        ],
+        'GHE 07': [
+          { termo: 'Calçado de Segurança 37', qtd: 1 },
+          { termo: 'Óculos de Segurança Incolor', qtd: 1 },
+          { termo: 'Protetor Auricular', qtd: 1 },
+          { termo: 'Capacete de Segurança Branco', qtd: 1 }
+        ],
+        'GHE 01': [
+          { termo: 'Óculos de Segurança Incolor', qtd: 1 }
+        ]
+      };
+
+      const chaveGhe = Object.keys(KITS_EPI_GHE_PGR).find(k => gheNome.includes(k)) || 'GHE 03';
+      const kit = KITS_EPI_GHE_PGR[chaveGhe];
+
+      carrinhoDispensacao = [];
+      kit.forEach(item => {
+        const est = estoque.find(e => (e.nome || '').toLowerCase().includes(item.termo.toLowerCase()));
+        if (est) {
+          carrinhoDispensacao.push({ id: est.id, nome: est.nome, ca: est.ca, qtd: item.qtd });
+        }
+      });
+
+      renderCarrinhoDispensacao();
+      alert(`✅ Kit de EPIs do ${gheNome} (PGR 2026 Vibra BAVGRU) carregado com sucesso!\n\nForam incluídos ${carrinhoDispensacao.length} equipamentos obrigatórios na lista de entrega.`);
     }
 
     function aoSelecionarColaboradorDispensacao() {

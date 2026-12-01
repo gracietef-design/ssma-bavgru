@@ -14,6 +14,7 @@
   <!-- Tailwind CSS & Bibliotecas Externas com Fallback Offline -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
@@ -637,6 +638,27 @@
             <div class="bg-blue-50 border border-blue-200 p-2.5 rounded-lg"><p class="text-xs font-bold uppercase text-blue-800">Itens Fornecidos</p><p id="rel-disp-kpi-itens" class="text-xl font-extrabold text-blue-700">0</p></div>
             <div class="bg-purple-50 border border-purple-200 p-2.5 rounded-lg"><p class="text-xs font-bold uppercase text-purple-800">Funcionários Atendidos</p><p id="rel-disp-kpi-colabs" class="text-xl font-extrabold text-purple-700">0</p></div>
             <div class="bg-yellow-50 border border-yellow-200 p-2.5 rounded-lg"><p class="text-xs font-bold uppercase text-yellow-800">Substituições Desgaste</p><p id="rel-disp-kpi-desgaste" class="text-xl font-extrabold text-yellow-700">0</p></div>
+          </div>
+
+          <!-- GRÁFICOS INTERATIVOS NO PRÓPRIO RELATÓRIO DA PÁGINA -->
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4 border-t pt-4">
+            <div class="bg-gray-50 p-4 rounded-xl border space-y-2">
+              <h3 class="text-xs font-extrabold uppercase text-vibraDark flex items-center gap-1.5">
+                <span>📊</span> Distribuição de Entregas por Motivo
+              </h3>
+              <div class="h-56 relative flex items-center justify-center">
+                <canvas id="chart-disp-motivo"></canvas>
+              </div>
+            </div>
+
+            <div class="bg-gray-50 p-4 rounded-xl border space-y-2">
+              <h3 class="text-xs font-extrabold uppercase text-vibraDark flex items-center gap-1.5">
+                <span>🏆</span> Top Equipamentos (EPIs) Mais Entregues
+              </h3>
+              <div class="h-56 relative flex items-center justify-center">
+                <canvas id="chart-disp-epis"></canvas>
+              </div>
+            </div>
           </div>
 
           <div class="overflow-x-auto">
@@ -2372,6 +2394,95 @@
     }
 
     // --- RELATÓRIO GERAL DE DISPENSAÇÃO DE EPI (ADMIN) ---
+    let chartMotivosInstance = null;
+    let chartEpisInstance = null;
+
+    function renderGráficosDispensacao(filtradas) {
+      if (typeof Chart === 'undefined') return;
+
+      const motivosCount = {};
+      filtradas.forEach(r => {
+        const m = r.motivo || 'Substituição Normal';
+        motivosCount[m] = (motivosCount[m] || 0) + 1;
+      });
+
+      const labelsMotivo = Object.keys(motivosCount);
+      const dataMotivo = Object.values(motivosCount);
+
+      const ctxMotivo = document.getElementById('chart-disp-motivo')?.getContext('2d');
+      if (ctxMotivo) {
+        if (chartMotivosInstance) chartMotivosInstance.destroy();
+        chartMotivosInstance = new Chart(ctxMotivo, {
+          type: 'doughnut',
+          data: {
+            labels: labelsMotivo.length ? labelsMotivo : ['Sem dados'],
+            datasets: [{
+              data: dataMotivo.length ? dataMotivo : [1],
+              backgroundColor: ['#008542', '#FFC72C', '#2563eb', '#7c3aed', '#dc2626'],
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
+            }
+          }
+        });
+      }
+
+      const epiCount = {};
+      filtradas.forEach(r => {
+        if (r.itens && Array.isArray(r.itens) && r.itens.length) {
+          r.itens.forEach(it => {
+            const n = it.nome || 'EPI';
+            epiCount[n] = (epiCount[n] || 0) + (it.qtd || 1);
+          });
+        } else {
+          const eq = r.equipamento || 'EPI';
+          epiCount[eq] = (epiCount[eq] || 0) + 1;
+        }
+      });
+
+      const topEpis = Object.entries(epiCount)
+        .sort((a, b) => b[1] - a[1])
+        .slice(0, 5);
+
+      const labelsEpi = topEpis.map(e => e[0].length > 22 ? e[0].substring(0, 22) + '...' : e[0]);
+      const dataEpi = topEpis.map(e => e[1]);
+
+      const ctxEpi = document.getElementById('chart-disp-epis')?.getContext('2d');
+      if (ctxEpi) {
+        if (chartEpisInstance) chartEpisInstance.destroy();
+        chartEpisInstance = new Chart(ctxEpi, {
+          type: 'bar',
+          data: {
+            labels: labelsEpi.length ? labelsEpi : ['Nenhum EPI'],
+            datasets: [{
+              label: 'Qtd Entregue',
+              data: dataEpi.length ? dataEpi : [0],
+              backgroundColor: '#00582C',
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            indexAxis: 'y',
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: { ticks: { precision: 0, font: { size: 10 } } },
+              y: { ticks: { font: { size: 10 } } }
+            }
+          }
+        });
+      }
+    }
+
     function renderRelatorioDispensacao() {
       const tbody = document.getElementById('tabela-relatorio-dispensacao');
       if (!tbody) return;
@@ -2413,6 +2524,8 @@
       document.getElementById('rel-disp-kpi-itens').textContent = totalItens;
       document.getElementById('rel-disp-kpi-colabs').textContent = colabsUnicos;
       document.getElementById('rel-disp-kpi-desgaste').textContent = totalDesgaste;
+
+      renderGráficosDispensacao(filtradas);
 
       tbody.innerHTML = filtradas.length ? filtradas.map(r => `
         <tr class="border-b hover:bg-gray-50">

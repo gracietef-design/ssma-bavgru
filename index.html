@@ -1020,6 +1020,7 @@
       const [matricula, nome, funcao, isento] = item.split('|');
       return {
         id: "c_" + matricula,
+        ghe: (funcao || '').includes('SEGURANCA') ? 'GHE 07 - SEGURANÇA DO TRABALHO' : ((funcao || '').includes('MANUTENCAO') ? 'GHE 04 - MANUTENÇÃO' : (isento === '1' ? 'GHE 01 - ADMINISTRATIVO' : 'GHE 03 - ABASTECIMENTO')),
         matricula: matricula || "",
         nome: nome || "",
         funcao: funcao || "",
@@ -1769,7 +1770,7 @@
 
       if (card) card.classList.remove('hidden');
       document.getElementById('disp-colab-info').textContent = `👤 ${c.nome} (Matrícula: ${c.matricula})`;
-      document.getElementById('disp-colab-cargo').textContent = `Função: ${c.funcao}`;
+      document.getElementById('disp-colab-cargo').textContent = `Função: ${c.funcao} | 📋 ${c.ghe || 'GHE 03 - ABASTECIMENTO'} (PGR 2026 Vibra BAVGRU)`;
       const badge = document.getElementById('disp-colab-status-badge');
       if (badge) {
         if (c.ativo !== false) {

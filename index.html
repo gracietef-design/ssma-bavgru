@@ -341,9 +341,18 @@
     <!-- ABA 3: INSPEÇÃO DE CINTO -->
     <section id="tab-inspecao" class="hidden space-y-4">
       <div class="bg-white p-4 md:p-6 rounded-xl shadow">
-        <div class="flex justify-between items-center border-b pb-3 mb-4">
-          <h2 class="text-base md:text-lg font-bold text-vibraDark">🧗 Inspeção Mensal de Cinto e Talabarte (Anexo C)</h2>
-          <span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full">CA Padrão: 35191</span>
+        <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center border-b pb-3 mb-4 gap-2">
+          <div>
+            <h2 class="text-base md:text-lg font-bold text-vibraDark">🧗 Inspeção Mensal de Cinto e Talabarte (Anexo C)</h2>
+            <p class="text-xs text-gray-500">Registre novas inspeções ou importe dados históricos do SharePoint/Excel.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="bg-yellow-100 text-yellow-800 text-xs font-bold px-3 py-1 rounded-full">CA Padrão: 35191</span>
+            <label class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer flex items-center gap-1.5 transition shrink-0" title="Importar planilha de inspeções exportada do SharePoint (.xlsx ou .csv)">
+              <span>📥</span> Importar do SharePoint / Excel
+              <input type="file" id="arquivo-importar-sharepoint" accept=".xlsx, .xls, .csv" onchange="importarInspecoesSharePoint(event)" class="hidden" />
+            </label>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3 mb-4">
@@ -2092,6 +2101,64 @@
       abrirComprovante(reg.id);
     }
 
+    function importarInspecoesSharePoint(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        try {
+          const data = new Uint8Array(e.target.result);
+          const workbook = XLSX.read(data, { type: 'array' });
+          const firstSheetName = workbook.SheetNames[0];
+          const worksheet = workbook.Sheets[firstSheetName];
+          const jsonRows = XLSX.utils.sheet_to_json(worksheet, { defval: "" });
+
+          if (!jsonRows || !jsonRows.length) {
+            return alert('❌ A planilha importada do SharePoint está vazia ou não pôde ser lida.');
+          }
+
+          let contadorSucesso = 0;
+          jsonRows.forEach(row => {
+            const colabNome = row['Colaborador'] || row['Nome'] || row['COLABORADOR'] || row['NOME'] || row['Funcionário'] || '';
+            const mat = row['Matricula'] || row['Matrícula'] || row['MATRICULA'] || row['MATRÍCULA'] || '';
+            const dataInsp = row['Data'] || row['Data_Inspecao'] || row['Data_Inspeção'] || row['DATA'] || new Date().toLocaleDateString('pt-BR');
+            const statusInsp = String(row['Status'] || row['STATUS'] || row['Resultado'] || 'APROVADO PARA USO').toUpperCase();
+            const caCinto = row['CA'] || row['C.A.'] || row['CA_Cinto'] || '35191';
+
+            if (colabNome || mat) {
+              const reg = {
+                id: 'ANEXOC-SP-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                tipo: 'Inspeção Cinto (Anexo C - SharePoint)',
+                dataHora: String(dataInsp).includes('/') ? String(dataInsp) : new Date().toLocaleString('pt-BR'),
+                dataReferencia: new Date().toISOString().slice(0, 7),
+                colaborador: String(colabNome).trim() || 'COLABORADOR BAVGRU',
+                matricula: String(mat).trim() || '000000',
+                funcao: row['Funcao'] || row['Função'] || row['CARGO'] || 'OPERADOR DE ABASTECIMENTO',
+                equipamento: 'Cinto Paraquedista / Trava-Quedas (SharePoint)',
+                ca: String(caCinto),
+                quantidade: 1,
+                status: statusInsp.includes('REPROV') || statusInsp.includes('INTERD') ? 'INTERDITADO / SUBSTITUIR' : 'APROVADO PARA USO',
+                respostasChecklist: [],
+                foto: '',
+                assinatura: '',
+                hash: 'SHAREPOINT-ANEXOC-' + Date.now()
+              };
+              auditoria.unshift(reg);
+              contadorSucesso++;
+            }
+          });
+
+          salvarBancoLocal();
+          alert(`✅ Importação do SharePoint Concluída!\n\nForam importadas ${contadorSucesso} inspeções de Cinto Trava-Quedas para o arquivo digital de auditoria da BAVGRU.`);
+          event.target.value = '';
+        } catch (err) {
+          alert('Erro ao importar planilha do SharePoint: ' + err.message);
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
     function abrirInspecaoDireta(id) {
       switchTab('inspecao');
       const el = document.getElementById('insp-colaborador');
@@ -3020,6 +3087,24 @@
       renderToxicologico();
     }
 
+    function forcarAtualizacaoEstoqueBrim() {
+      let modificado = false;
+      estoque = estoque.map(e => {
+        const nomeUpper = (e.nome || '').toUpperCase();
+        if (nomeUpper.includes('BRIM COMUM') || nomeUpper.includes('CAMISA OPERACIONAL') || nomeUpper.includes('CALÇA OPERACIONAL') || nomeUpper.includes('CALCA OPERACIONAL')) {
+          if (e.ca !== 'S/C.A.') {
+            modificado = true;
+            return { ...e, ca: 'S/C.A.' };
+          }
+        }
+        return e;
+      });
+
+      if (modificado) {
+        salvarBancoLocal();
+      }
+    }
+
     // --- 16. INICIALIZAÇÃO SEGURA ---
     function initApp() {
       try {
@@ -3029,6 +3114,7 @@
         const pendMesEl = document.getElementById('pendencias-mes-ano');
         if (pendMesEl) pendMesEl.value = hoje.toISOString().slice(0, 7);
 
+        forcarAtualizacaoEstoqueBrim();
         renderChecklistForm();
         configurarCanvasAssinatura('canvas-disp');
         configurarCanvasAssinatura('canvas-insp');

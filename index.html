@@ -693,6 +693,65 @@
           </div>
         </div>
 
+        <!-- RELATÓRIO DE INSPEÇÕES DO CINTO (ANEXO C / SHAREPOINT) -->
+        <div class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-yellow-500 space-y-4">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 border-b pb-3">
+            <div>
+              <h2 class="text-base font-bold text-gray-800">🧗 Inspeções do Cinto Trava-Quedas (Anexo C - SharePoint & Registros)</h2>
+              <p class="text-xs text-gray-500">Visualize todas as inspeções importadas do SharePoint e realizadas no sistema.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <label class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer flex items-center gap-1.5 transition shrink-0" title="Importar planilha de inspeções do SharePoint (.xlsx ou .csv)">
+                <span>📥</span> Importar do SharePoint / Excel
+                <input type="file" id="arquivo-importar-sharepoint-admin" accept=".xlsx, .xls, .csv" onchange="importarInspecoesSharePoint(event)" class="hidden" />
+              </label>
+              <button type="button" onclick="gerarRelatorioInspecoesPDF()" class="bg-yellow-600 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow hover:bg-yellow-700">📄 Gerar Relatório PDF</button>
+              <button type="button" onclick="exportarInspecoesAdminCSV()" class="bg-green-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow hover:bg-green-800">📥 Exportar CSV</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 bg-gray-50 p-3 rounded-lg border">
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Mês de Referência</label>
+              <input type="month" id="rel-insp-mes" onchange="renderInspecoesAdmin()" class="w-full border rounded-lg p-2 text-xs bg-white" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Status da Inspeção</label>
+              <select id="rel-insp-status" onchange="renderInspecoesAdmin()" class="w-full border rounded-lg p-2 text-xs bg-white">
+                <option value="">Todos os Status</option>
+                <option value="APROVADO">Aprovado para Uso</option>
+                <option value="INTERDITADO">Interditado / Substituir</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Buscar Colaborador / CA</label>
+              <input type="text" id="rel-insp-busca" oninput="renderInspecoesAdmin()" placeholder="🔎 Nome, matrícula ou CA..." class="w-full border rounded-lg p-2 text-xs bg-white" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-3 text-center">
+            <div class="bg-green-50 border border-green-200 p-2.5 rounded-lg"><p class="text-xs font-bold uppercase text-green-800">Total Inspeções</p><p id="rel-insp-kpi-total" class="text-xl font-extrabold text-green-700">0</p></div>
+            <div class="bg-blue-50 border border-blue-200 p-2.5 rounded-lg"><p class="text-xs font-bold uppercase text-blue-800">Aprovados</p><p id="rel-insp-kpi-aprovados" class="text-xl font-extrabold text-blue-700">0</p></div>
+            <div class="bg-red-50 border border-red-200 p-2.5 rounded-lg"><p class="text-xs font-bold uppercase text-red-800">Interditados / N.C.</p><p id="rel-insp-kpi-interditados" class="text-xl font-extrabold text-red-600">0</p></div>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-gray-100 border-b font-bold">
+                  <th class="p-2">Data/Hora</th>
+                  <th class="p-2.5">Colaborador / Matrícula</th>
+                  <th class="p-2.5">Equipamento / C.A.</th>
+                  <th class="p-2 text-center">Origem</th>
+                  <th class="p-2 text-center">Status</th>
+                  <th class="p-2 text-right">Ação</th>
+                </tr>
+              </thead>
+              <tbody id="tabela-relatorio-inspecoes" class="divide-y"></tbody>
+            </table>
+          </div>
+        </div>
+
         <!-- 2. FICHA ÚNICA CONSOLIDADA POR FUNCIONÁRIO -->
         <div class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-green-600">
           <h2 class="text-base font-bold text-vibraDark mb-2">📑 Histórico de Entrega de EPIs por Funcionário (PDF Único)</h2>
@@ -2573,7 +2632,148 @@
         renderLogExclusoes();
         renderToxicologico();
         renderRelatorioDispensacao();
+        renderInspecoesAdmin();
       }
+    }
+
+    function renderInspecoesAdmin() {
+      const tbody = document.getElementById('tabela-relatorio-inspecoes');
+      if (!tbody) return;
+
+      const mes = document.getElementById('rel-insp-mes')?.value || '';
+      const statusFiltro = document.getElementById('rel-insp-status')?.value || '';
+      const termo = (document.getElementById('rel-insp-busca')?.value || '').toLowerCase().trim();
+
+      const inspecoes = auditoria.filter(a => (a.tipo || '').includes('Anexo C') || (a.tipo || '').includes('SharePoint') || (a.tipo || '').includes('Inspeção'));
+
+      let filtradas = inspecoes.filter(r => {
+        if (statusFiltro && !(r.status || '').toUpperCase().includes(statusFiltro)) return false;
+        if (termo && !(
+          (r.colaborador || '').toLowerCase().includes(termo) ||
+          String(r.matricula || '').includes(termo) ||
+          (r.ca || '').toLowerCase().includes(termo) ||
+          (r.equipamento || '').toLowerCase().includes(termo)
+        )) return false;
+
+        if (mes) {
+          if (r.dataReferencia && r.dataReferencia.startsWith(mes)) return true;
+          const partes = (r.dataHora || '').split(' ')[0].split('/');
+          if (partes.length === 3) {
+            const dataRegStr = `${partes[2]}-${partes[1]}`;
+            if (dataRegStr !== mes) return false;
+          }
+        }
+        return true;
+      });
+
+      const total = filtradas.length;
+      const aprovados = filtradas.filter(r => !(r.status || '').toUpperCase().includes('INTERD') && !(r.status || '').toUpperCase().includes('REPROV')).length;
+      const interditados = total - aprovados;
+
+      document.getElementById('rel-insp-kpi-total').textContent = total;
+      document.getElementById('rel-insp-kpi-aprovados').textContent = aprovados;
+      document.getElementById('rel-insp-kpi-interditados').textContent = interditados;
+
+      tbody.innerHTML = filtradas.length ? filtradas.map(r => `
+        <tr class="border-b hover:bg-gray-50">
+          <td class="p-2 font-mono font-semibold text-gray-700">${r.dataHora}</td>
+          <td class="p-2.5 font-semibold text-gray-900">
+            <div>${r.colaborador}</div>
+            <div class="text-[11px] text-gray-500 font-mono">Matrícula: ${r.matricula} | ${r.funcao || ''}</div>
+          </td>
+          <td class="p-2.5">
+            <div>${r.equipamento}</div>
+            <div class="text-[11px] text-yellow-800 font-bold">C.A.: ${r.ca || '35191'}</div>
+          </td>
+          <td class="p-2 text-center">
+            ${(r.tipo || '').includes('SharePoint')
+              ? '<span class="bg-blue-100 text-blue-800 px-2 py-0.5 rounded text-[11px] font-bold">📥 SharePoint</span>'
+              : '<span class="bg-green-100 text-green-800 px-2 py-0.5 rounded text-[11px] font-bold">📱 App Direct</span>'
+            }
+          </td>
+          <td class="p-2 text-center font-bold text-xs">
+            ${!(r.status || '').toUpperCase().includes('INTERD') && !(r.status || '').toUpperCase().includes('REPROV')
+              ? '<span class="bg-green-100 text-green-800 px-2 py-0.5 rounded-full">✔ APROVADO</span>'
+              : '<span class="bg-red-100 text-red-800 px-2 py-0.5 rounded-full">❌ INTERDITADO</span>'
+            }
+          </td>
+          <td class="p-2 text-right">
+            <button onclick="abrirComprovante('${r.id}')" class="bg-vibraDark hover:bg-green-900 text-white px-2 py-1 rounded text-xs font-bold shadow">📄 Ver Ficha</button>
+          </td>
+        </tr>
+      `).join('') : `<tr><td colspan="6" class="p-4 text-center text-gray-400 italic">Nenhum registro de inspeção localizado para os filtros informados.</td></tr>`;
+    }
+
+    function gerarRelatorioInspecoesPDF() {
+      const inspecoes = auditoria.filter(a => (a.tipo || '').includes('Anexo C') || (a.tipo || '').includes('SharePoint') || (a.tipo || '').includes('Inspeção'));
+      if (!inspecoes.length) return alert('Nenhuma inspeção cadastrada ou importada.');
+
+      document.getElementById('modal-print-title').textContent = '📄 Relatório Geral de Inspeções de Cinto Trava-Quedas (Anexo C / SharePoint)';
+      document.getElementById('print-area').innerHTML = `
+        <div class="border-b-2 border-vibraGreen pb-3 flex justify-between items-start">
+          <div>
+            <h2 class="text-base font-black text-vibraDark">VIBRA ENERGIA S.A. - UNIDADE BAVGRU</h2>
+            <p class="text-xs font-bold text-gray-800">RELATÓRIO MENSAL DE INSPEÇÃO DE CINTO E TALABARTE (ANEXO C - SPIQ / SHAREPOINT)</p>
+            <p class="text-xs text-gray-500">Total de Inspeções: ${inspecoes.length} | Emissão: ${new Date().toLocaleString('pt-BR')}</p>
+          </div>
+          <div class="text-right text-xs">
+            <span class="bg-yellow-600 text-white px-2.5 py-1 rounded font-extrabold">ANEXO C - SPIQ</span>
+          </div>
+        </div>
+
+        <table class="w-full text-xs border-collapse border mt-3">
+          <thead>
+            <tr class="bg-gray-100 border-b font-bold">
+              <th class="p-1.5 border-r text-left">Data/Hora</th>
+              <th class="p-1.5 border-r text-left">Colaborador / Matrícula</th>
+              <th class="p-1.5 border-r text-left">Equipamento / C.A.</th>
+              <th class="p-1.5 border-r text-center">Origem</th>
+              <th class="p-1.5 text-center">Resultado</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${inspecoes.map(e => `
+              <tr class="border-b">
+                <td class="p-1.5 border-r font-mono">${e.dataHora}</td>
+                <td class="p-1.5 border-r font-semibold">${e.colaborador} (${e.matricula})</td>
+                <td class="p-1.5 border-r">${e.equipamento} (CA: ${e.ca || '35191'})</td>
+                <td class="p-1.5 border-r text-center">${(e.tipo || '').includes('SharePoint') ? 'SharePoint' : 'App BAVGRU'}</td>
+                <td class="p-1.5 text-center font-bold">${e.status}</td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+
+        <div class="mt-4 pt-3 border-t text-xs text-gray-500 flex justify-between">
+          <span>Vibra Energia S.A. - Base de Aviação de Guarulhos (BAVGRU)</span>
+          <span>Gestão Operacional de Segurança - SPIQ</span>
+        </div>
+      `;
+      document.getElementById('modal-print').classList.remove('hidden');
+      document.getElementById('modal-print').classList.add('flex');
+    }
+
+    function exportarInspecoesAdminCSV() {
+      const inspecoes = auditoria.filter(a => (a.tipo || '').includes('Anexo C') || (a.tipo || '').includes('SharePoint') || (a.tipo || '').includes('Inspeção'));
+      if (!inspecoes.length) return alert('Nenhuma inspeção cadastrada.');
+
+      const headers = ['ID_Protocolo', 'Data_Hora', 'Colaborador', 'Matricula', 'Funcao', 'Equipamento', 'CA', 'Origem', 'Status'];
+      const linhas = inspecoes.map(r => [
+        r.id,
+        r.dataHora,
+        r.colaborador,
+        r.matricula,
+        r.funcao || '',
+        r.equipamento,
+        r.ca || '35191',
+        (r.tipo || '').includes('SharePoint') ? 'SharePoint' : 'App BAVGRU',
+        r.status
+      ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['\uFEFF' + [headers.join(';'), ...linhas].join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Inspecoes_Cinto_SharePoint_BAVGRU.csv`;
+      a.click();
     }
 
     // --- RELATÓRIO GERAL DE DISPENSAÇÃO DE EPI (ADMIN) ---

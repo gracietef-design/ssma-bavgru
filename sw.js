@@ -1,4 +1,4 @@
-const CACHE_NAME = 'bavgru-ssma-cache-v7';
+const CACHE_NAME = 'bavgru-ssma-cache-v8';
 const ASSETS_TO_CACHE = [
   './',
   './index.html',

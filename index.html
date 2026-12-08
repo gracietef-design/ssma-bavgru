@@ -17,6 +17,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-storage-compat.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script>
     if (typeof tailwind !== 'undefined') {
@@ -85,9 +86,9 @@
         <div class="border-l-2 border-green-400 pl-3">
           <div class="flex items-center gap-2 flex-wrap">
             <h1 class="text-base md:text-lg font-extrabold">SSMA BAVGRU</h1>
-            <span id="badge-status-nuvem" onclick="testarEForcarSincronizacao()" class="cursor-pointer text-xs bg-green-900 text-green-200 border border-green-400 px-2 py-0.5 rounded-full font-bold flex items-center gap-1" title="Clique para sincronizar">
-              <span class="w-2 h-2 rounded-full bg-green-400 animate-pulse"></span>
-              <span id="texto-status-nuvem">Nuvem Conectada</span>
+            <span id="badge-status-nuvem" onclick="testarEForcarSincronizacao()" class="cursor-pointer text-xs bg-yellow-900 text-yellow-200 border border-yellow-400 px-2 py-0.5 rounded-full font-bold flex items-center gap-1" title="Clique para verificar e sincronizar com a nuvem">
+              <span id="dot-status-nuvem" class="w-2 h-2 rounded-full bg-yellow-400 animate-pulse"></span>
+              <span id="texto-status-nuvem">Conectando à Nuvem...</span>
             </span>
           </div>
           <p class="text-xs text-green-100 hidden sm:block">Gestão Integrada de EPIs (NR-06), Inspeção Trava-Quedas (Anexo C) & Auditoria</p>
@@ -117,6 +118,9 @@
   </header>
 
   <main class="max-w-7xl mx-auto w-full p-3 md:p-4 flex-1 no-print">
+
+    <!-- ALERTA GLOBAL DE ERRO OU PENDÊNCIA DE SINCRONIZAÇÃO -->
+    <div id="alerta-nuvem-banner" class="hidden mb-4 p-3 rounded-xl border-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2"></div>
 
     <!-- ABA 1: DASHBOARD -->
     <section id="tab-dashboard" class="space-y-4">
@@ -345,7 +349,7 @@
         </div>
 
         <div class="mt-5 flex justify-end">
-          <button onclick="salvarDispensacao()" class="w-full md:w-auto bg-vibraGreen text-white font-bold px-6 py-3 rounded-xl shadow-lg text-sm hover:bg-green-700 transition">
+          <button id="btn-salvar-dispensacao" onclick="salvarDispensacao()" class="w-full md:w-auto bg-vibraGreen text-white font-bold px-6 py-3 rounded-xl shadow-lg text-sm hover:bg-green-700 transition">
             ✅ Confirmar Entrega e Gerar Ficha NR-06
           </button>
         </div>
@@ -434,7 +438,7 @@
         </div>
 
         <div class="mt-5 flex justify-end">
-          <button onclick="salvarInspecao()" class="w-full md:w-auto bg-vibraGreen text-white font-bold px-6 py-3 rounded-xl shadow-lg text-sm hover:bg-green-700">
+          <button id="btn-salvar-inspecao" onclick="salvarInspecao()" class="w-full md:w-auto bg-vibraGreen text-white font-bold px-6 py-3 rounded-xl shadow-lg text-sm hover:bg-green-700">
             🛡️ Registrar Inspeção Anexo C
           </button>
         </div>
@@ -570,8 +574,29 @@
 
       <div id="admin-content-box" class="hidden space-y-4">
         <div class="bg-green-50 border border-green-300 p-3 rounded-xl flex justify-between items-center">
-          <span class="font-bold text-green-900 text-sm">🔓 Sessão Administrativa Ativa (Toxicológico, Estoque, Efetivo e Ficha Única)</span>
+          <span class="font-bold text-green-900 text-sm">🔓 Sessão Administrativa Ativa (Toxicológico, Estoque, Efetivo, Backup e Ficha Única)</span>
           <button onclick="sairAdmin()" class="bg-green-200 text-green-800 px-3 py-1 rounded-lg text-xs font-bold hover:bg-green-300">Sair ✕</button>
+        </div>
+
+        <!-- 0. BACKUP, RETENÇÃO 6+ ANOS E SAÚDE DA NUVEM -->
+        <div class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-blue-700 space-y-3">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 border-b pb-3">
+            <div>
+              <h2 class="text-base font-bold text-blue-900">🛡️ Segurança, Retenção 6+ Anos & Backup na Nuvem</h2>
+              <p class="text-xs text-gray-600">Gravação individual por protocolo (sem sobrescrita), fotos no Firebase Storage e cache em IndexedDB.</p>
+            </div>
+            <span id="admin-nuvem-diagnostico" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-100 border">Verificando...</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button type="button" onclick="exportarBackupCompletoJSON()" class="bg-vibraGreen hover:bg-green-700 text-white px-3 py-2 rounded-lg text-xs font-bold shadow">📦 Exportar Backup Completo (.json)</button>
+            <label class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-2 rounded-lg text-xs font-bold shadow cursor-pointer">
+              ♻️ Restaurar Backup (.json)
+              <input type="file" id="arquivo-restaurar-backup" accept=".json" onchange="restaurarBackupCompletoJSON(event)" class="hidden" />
+            </label>
+            <button type="button" onclick="migrarDadosAntigosParaStorage()" class="bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-2 rounded-lg text-xs font-bold shadow">☁️ Migrar Fotos Antigas para Storage</button>
+            <button type="button" onclick="sincronizarFilaPendente()" class="bg-gray-800 hover:bg-gray-900 text-white px-3 py-2 rounded-lg text-xs font-bold shadow">🔄 Sincronizar Fila Offline (<span id="admin-fila-count">0</span>)</button>
+          </div>
+          <p id="admin-backup-status" class="text-xs text-gray-500">Recomendação NR-06: baixe o Backup Completo mensalmente e guarde no SharePoint/OneDrive para cópia redundante de 6+ anos.</p>
         </div>
 
         <!-- 1. CONTROLE DE EXAMES TOXICOLÓGICOS -->
@@ -772,7 +797,7 @@
           </div>
         </div>
 
-        <!-- 2. FICHA ÚNICA CONSOLIDADA POR FUNCIONÁRIO -->
+        <!-- FICHA ÚNICA CONSOLIDADA POR FUNCIONÁRIO -->
         <div class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-green-600">
           <h2 class="text-base font-bold text-vibraDark mb-2">📑 Histórico de Entrega de EPIs por Funcionário (PDF Único)</h2>
           <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-end">
@@ -783,7 +808,7 @@
           </div>
         </div>
 
-        <!-- 3. ENTRADA DE ESTOQUE, ALTERAÇÃO DE SALDO E EXCLUSÃO DE EPI -->
+        <!-- ENTRADA DE ESTOQUE, ALTERAÇÃO DE SALDO E EXCLUSÃO DE EPI -->
         <div class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-blue-600 space-y-4">
           <div class="flex justify-between items-center border-b pb-2">
             <h2 class="text-base font-bold text-blue-900">📥 Gestão de Estoque: Entrada, Alteração de Saldo & Exclusão de EPI</h2>
@@ -838,7 +863,7 @@
           </div>
         </div>
 
-        <!-- 4. CADASTRAR NOVO COLABORADOR -->
+        <!-- CADASTRAR NOVO COLABORADOR -->
         <div class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-vibraGreen">
           <h2 class="text-base font-bold text-vibraDark mb-3">👥 Cadastrar Novo Colaborador</h2>
           <div class="grid grid-cols-1 md:grid-cols-5 gap-3">
@@ -850,7 +875,7 @@
           </div>
         </div>
 
-        <!-- 5. LOG DE EXCLUSÕES E SENHA -->
+        <!-- LOG DE EXCLUSÕES E SENHA -->
         <div class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-red-600">
           <div class="flex justify-between items-center mb-2">
             <h2 class="text-base font-bold text-red-700">📜 Log de Exclusões</h2>
@@ -1044,7 +1069,7 @@
 
       <div class="flex gap-2 justify-end px-3 py-2 border-t bg-gray-50">
         <button type="button" onclick="fecharCadastroFacial()" class="px-3 py-1.5 text-xs font-bold text-gray-600 bg-white border rounded-lg">Cancelar</button>
-        <button type="button" onclick="salvarBiometriaFacialColaborador()" class="bg-vibraGreen hover:bg-green-700 text-white font-extrabold px-4 py-1.5 rounded-lg text-xs shadow">
+        <button type="button" id="btn-salvar-cad-facial" onclick="salvarBiometriaFacialColaborador()" class="bg-vibraGreen hover:bg-green-700 text-white font-extrabold px-4 py-1.5 rounded-lg text-xs shadow">
           💾 Salvar Biometria
         </button>
       </div>
@@ -1053,6 +1078,7 @@
 
   <script>
     // --- TERMO OFICIAL NR-06 E PADRÃO CORPORATIVO VIBRA ENERGIA ---
+    const TERMO_VERSAO_ATUAL = 'NR06-VIBRA-2026-v1';
     const TERMO_LEGAL_NR06_VIBRA_HTML = `
       <div class="p-3 bg-green-50 border border-green-300 rounded text-xs space-y-2 mt-3 text-gray-800">
         <p class="font-bold text-vibraDark uppercase tracking-wide flex items-center gap-1.5 border-b border-green-200 pb-1">
@@ -1099,21 +1125,14 @@
 
     function fecharBannerInstalacao() {
       const b = document.getElementById('pwa-install-banner');
-      if (b) {
-        b.classList.add('hidden');
-      }
-      try {
-        sessionStorage.setItem('pwa_banner_fechado', 'true');
-      } catch (e) {}
+      if (b) b.classList.add('hidden');
+      try { sessionStorage.setItem('pwa_banner_fechado', 'true'); } catch (e) {}
     }
 
     async function executarInstalacaoApp() {
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
-        const { outcome } = await deferredInstallPrompt.userChoice;
-        if (outcome === 'accepted') {
-          console.log('Instalação aceita pelo usuário');
-        }
+        await deferredInstallPrompt.userChoice;
         deferredInstallPrompt = null;
         fecharBannerInstalacao();
       } else {
@@ -1164,7 +1183,7 @@
       return { id: "e" + (idx + 1), nome: nome || "", ca: ca || "S/CA", validade: "2029-12-31", qtd: parseInt(qtd || "0", 10), min: 5 };
     });
 
-    // --- 2. CONFIGURAÇÃO FIREBASE NUVEM ---
+    // --- 2. CONFIGURAÇÃO FIREBASE NUVEM (RTDB + STORAGE) ---
     const firebaseConfig = {
       apiKey: "AIzaSyDTMDXAbh2zx7d55kwjV1LTMCZ9eNIz4hs",
       authDomain: "ssma-bavgru.firebaseapp.com",
@@ -1176,70 +1195,37 @@
     };
 
     let dbNuvem = null;
+    let storageNuvem = null;
     try {
       if (typeof firebase !== 'undefined' && firebase.initializeApp) {
-        firebase.initializeApp(firebaseConfig);
+        if (!firebase.apps || !firebase.apps.length) {
+          firebase.initializeApp(firebaseConfig);
+        }
         dbNuvem = firebase.database();
+        if (typeof firebase.storage === 'function') {
+          storageNuvem = firebase.storage();
+        }
       }
     } catch (e) {
       console.warn("Firebase não inicializado:", e);
     }
 
-    // --- 3. ESTADOS E DADOS ---
-    function carregarLocalComFallback(chave, padrao) {
-      try {
-        const item = localStorage.getItem(chave);
-        if (!item) return padrao;
-        const parsed = JSON.parse(item);
-        if (Array.isArray(parsed)) return parsed;
-        if (typeof parsed === 'object' && parsed !== null) return Object.values(parsed);
-        return padrao;
-      } catch (e) {
-        return padrao;
-      }
-    }
+    // --- 3. ESTADOS, CACHE INDEXEDDB E CONTROLE DE NUVEM ---
+    let nuvemConectada = false;
+    let ultimoErroNuvem = null;
+    let inicialSyncConcluida = { auditoria: false, estoque: false, colaboradores: false, toxicologico: false, logExclusoes: false };
 
-    const INITIAL_AUDITORIA = [
-      {
-        id: 'NR06-1740900000000',
-        tipo: 'Dispensação EPI (NR-06)',
-        dataHora: '24/02/2025 09:15:22',
-        colaborador: 'GRACIETE MARTINS FERREIRA',
-        matricula: '147913',
-        funcao: 'TECNICA DE SEGURANCA DO TRABALHO PL',
-        liberadoPor: 'RUAN CARLOS BORGES ALVES (908884)',
-        equipamento: 'Calçado de Segurança 37 (1x); Óculos de Segurança Incolor (1x)',
-        ca: '42374, 18821',
-        quantidade: 2,
-        itens: [
-          { id: 'e19', nome: 'Calçado de Segurança 37', ca: '42374', qtd: 1 },
-          { id: 'e5', nome: 'Óculos de Segurança Incolor', ca: '18821', qtd: 1 }
-        ],
-        motivo: 'Primeira Entrega / Admissão',
-        termoLegal: TERMO_LEGAL_NR06_VIBRA_HTML,
-        status: 'ENTREGUE',
-        foto: '',
-        assinatura: '',
-        hash: 'VIBRA-NR06-1740900000000'
-      },
-      {
-        id: 'ANEXOC-1740800000000',
-        tipo: 'Inspeção Cinto (Anexo C)',
-        dataHora: '23/02/2025 14:10:00',
-        dataReferencia: '2025-02',
-        colaborador: 'ADAUTO RIBEIRO DOS SANTOS',
-        matricula: '128660',
-        funcao: 'OPERADOR DE ABASTECIMENTO SR',
-        equipamento: 'Cinto Paraquedista / Trava-Quedas',
-        ca: '35191',
-        quantidade: 1,
-        status: 'APROVADO PARA USO',
-        respostasChecklist: [],
-        foto: '',
-        assinatura: '',
-        hash: 'ANEXOC-1740800000000'
-      }
-    ];
+    // Mapeia o ID lógico -> chave real no Firebase (mantém compatibilidade com bancos que já têm chaves numéricas 0, 1, 2...)
+    const fbKeys = {
+      auditoria: {},
+      estoque: {},
+      colaboradores: {},
+      toxicologico: {},
+      logExclusoes: {}
+    };
+
+    // Fila persistente para gravações feitas enquanto offline ou com falha temporária
+    let filaPendenteNuvem = {}; // { 'bavgru/auditoria/ID': objeto | null }
 
     function obterGheOficialPgr(funcao, isento) {
       const f = (funcao || '').toUpperCase();
@@ -1258,16 +1244,15 @@
       return 'GHE 03 - ABASTECIMENTO';
     }
 
-    let colaboradores = carregarLocalComFallback('bavgru_colaboradores', INITIAL_COLABORADORES).map(c => ({
+    let colaboradores = INITIAL_COLABORADORES.map(c => ({
       ...c,
       ghe: obterGheOficialPgr(c.funcao, c.naoUtilizaCinto),
-      ativo: c.ativo !== false
+      ativo: true
     }));
-
-    let estoque = carregarLocalComFallback('bavgru_estoque', INITIAL_ESTOQUE);
-    let auditoria = carregarLocalComFallback('bavgru_auditoria', INITIAL_AUDITORIA);
-    let logExclusoes = carregarLocalComFallback('bavgru_log_exclusoes', []);
-    let examesToxicologicos = carregarLocalComFallback('bavgru_toxicologico', []);
+    let estoque = INITIAL_ESTOQUE.map(e => ({ ...e }));
+    let auditoria = [];
+    let logExclusoes = [];
+    let examesToxicologicos = [];
     let senhaAdmin = 'vibra@2025';
     try {
       senhaAdmin = localStorage.getItem('bavgru_senha_admin') || 'vibra@2025';
@@ -1282,75 +1267,539 @@
     let filtroToxStatus = 'todos';
     let filtroEfetivoStatus = 'todos';
 
-    // --- 4. PERSISTÊNCIA ROBUSTA LOCAL E NUVEM ---
+    // --- 4. INDEXEDDB LOCAL (SEM LIMITE DE 5MB DO LOCALSTORAGE) ---
+    const IDB_NAME = 'ssma_bavgru_idb';
+    const IDB_STORE = 'kv';
+    let idbHandle = null;
+
+    function abrirIndexedDB() {
+      if (idbHandle) return Promise.resolve(idbHandle);
+      return new Promise((resolve) => {
+        if (!window.indexedDB) return resolve(null);
+        try {
+          const req = indexedDB.open(IDB_NAME, 1);
+          req.onupgradeneeded = (e) => {
+            const db = e.target.result;
+            if (!db.objectStoreNames.contains(IDB_STORE)) {
+              db.createObjectStore(IDB_STORE);
+            }
+          };
+          req.onsuccess = (e) => { idbHandle = e.target.result; resolve(idbHandle); };
+          req.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+    }
+
+    async function idbGet(chave) {
+      const db = await abrirIndexedDB();
+      if (!db) return null;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readonly');
+          const req = tx.objectStore(IDB_STORE).get(chave);
+          req.onsuccess = () => resolve(req.result ?? null);
+          req.onerror = () => resolve(null);
+        } catch (e) { resolve(null); }
+      });
+    }
+
+    async function idbSet(chave, valor) {
+      const db = await abrirIndexedDB();
+      if (!db) return false;
+      return new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, 'readwrite');
+          tx.objectStore(IDB_STORE).put(valor, chave);
+          tx.oncomplete = () => resolve(true);
+          tx.onerror = () => resolve(false);
+        } catch (e) { resolve(false); }
+      });
+    }
+
+    function carregarLocalStorageLegado(chave) {
+      try {
+        const raw = localStorage.getItem(chave);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) return parsed;
+        if (parsed && typeof parsed === 'object') return Object.values(parsed);
+        return null;
+      } catch (e) { return null; }
+    }
+
+    async function carregarCacheLocalInicial() {
+      const [idbColabs, idbEst, idbAud, idbLog, idbTox, idbFila] = await Promise.all([
+        idbGet('bavgru_colaboradores'),
+        idbGet('bavgru_estoque'),
+        idbGet('bavgru_auditoria'),
+        idbGet('bavgru_log_exclusoes'),
+        idbGet('bavgru_toxicologico'),
+        idbGet('bavgru_fila_pendente')
+      ]);
+
+      // Migra dados antigos do localStorage (se houver) caso IndexedDB ainda esteja vazio
+      const colabsSrc = idbColabs || carregarLocalStorageLegado('bavgru_colaboradores');
+      const estSrc = idbEst || carregarLocalStorageLegado('bavgru_estoque');
+      const audSrc = idbAud || carregarLocalStorageLegado('bavgru_auditoria');
+      const logSrc = idbLog || carregarLocalStorageLegado('bavgru_log_exclusoes');
+      const toxSrc = idbTox || carregarLocalStorageLegado('bavgru_toxicologico');
+
+      if (Array.isArray(colabsSrc) && colabsSrc.length) {
+        colaboradores = colabsSrc.map(c => ({
+          ...c,
+          ghe: c.ghe || obterGheOficialPgr(c.funcao, c.naoUtilizaCinto),
+          ativo: c.ativo !== false
+        }));
+      }
+      if (Array.isArray(estSrc) && estSrc.length) estoque = estSrc;
+      if (Array.isArray(audSrc)) auditoria = ordenarAuditoria(audSrc);
+      if (Array.isArray(logSrc)) logExclusoes = logSrc;
+      if (Array.isArray(toxSrc)) examesToxicologicos = toxSrc;
+      if (idbFila && typeof idbFila === 'object') filaPendenteNuvem = idbFila;
+
+      await salvarCacheIndexedDB();
+    }
+
+    async function salvarCacheIndexedDB() {
+      await Promise.all([
+        idbSet('bavgru_colaboradores', colaboradores),
+        idbSet('bavgru_estoque', estoque),
+        idbSet('bavgru_auditoria', auditoria),
+        idbSet('bavgru_log_exclusoes', logExclusoes),
+        idbSet('bavgru_toxicologico', examesToxicologicos),
+        idbSet('bavgru_fila_pendente', filaPendenteNuvem)
+      ]);
+      try {
+        localStorage.setItem('bavgru_senha_admin', senhaAdmin);
+      } catch (e) {}
+    }
+
+    // --- 5. PERSISTÊNCIA GRANULAR NA NUVEM (RTDB + STORAGE) ---
     function limparObjetoParaFirebase(obj) {
+      if (obj === null) return null;
       return JSON.parse(JSON.stringify(obj, (k, v) => (v === undefined || v === null) ? "" : v));
     }
 
-    function salvarBancoLocal() {
-      try {
-        localStorage.setItem('bavgru_colaboradores', JSON.stringify(colaboradores));
-        localStorage.setItem('bavgru_estoque', JSON.stringify(estoque));
-        localStorage.setItem('bavgru_auditoria', JSON.stringify(auditoria));
-        localStorage.setItem('bavgru_log_exclusoes', JSON.stringify(logExclusoes));
-        localStorage.setItem('bavgru_toxicologico', JSON.stringify(examesToxicologicos));
-        localStorage.setItem('bavgru_senha_admin', senhaAdmin);
-      } catch (e) {
-        console.warn("Aviso ao salvar no localStorage (cota ou modo anônimo):", e);
+    function chaveSeguraFirebase(str) {
+      return String(str || ('k_' + Date.now())).replace(/[.#$\[\]\/]/g, '_');
+    }
+
+    function extrairTimestampRegistro(r) {
+      if (!r) return 0;
+      if (typeof r.criadoEm === 'number') return r.criadoEm;
+      const m = String(r.id || '').match(/(\d{12,13})/);
+      if (m) return parseInt(m[1], 10);
+      const dh = String(r.dataHora || '').trim();
+      const partes = dh.split(' ');
+      if (partes[0] && partes[0].includes('/')) {
+        const [d, mo, y] = partes[0].split('/');
+        const t = partes[1] || '00:00:00';
+        const dt = new Date(`${y}-${mo}-${d}T${t}`);
+        if (!isNaN(dt.getTime())) return dt.getTime();
       }
+      return 0;
+    }
 
-      atualizarTudo();
+    function ordenarAuditoria(lista) {
+      return [...lista].sort((a, b) => extrairTimestampRegistro(b) - extrairTimestampRegistro(a));
+    }
 
-      if (dbNuvem) {
-        const pacote = {
-          'bavgru/auditoria': limparObjetoParaFirebase(auditoria),
-          'bavgru/estoque': limparObjetoParaFirebase(estoque),
-          'bavgru/colaboradores': limparObjetoParaFirebase(colaboradores),
-          'bavgru/toxicologico': limparObjetoParaFirebase(examesToxicologicos),
-          'bavgru/logExclusoes': limparObjetoParaFirebase(logExclusoes)
-        };
-        dbNuvem.ref().update(pacote).catch(() => {});
+    function dataUrlParaBlob(dataUrl) {
+      const partes = dataUrl.split(',');
+      const mime = (partes[0].match(/:(.*?);/) || [])[1] || 'image/jpeg';
+      const bin = atob(partes[1]);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return new Blob([arr], { type: mime });
+    }
+
+    async function uploadDataUrlParaStorage(caminho, dataUrl) {
+      if (!dataUrl || typeof dataUrl !== 'string') return '';
+      if (!dataUrl.startsWith('data:')) return dataUrl;
+      if (!storageNuvem || !navigator.onLine) return dataUrl;
+
+      try {
+        const blob = dataUrlParaBlob(dataUrl);
+        const ref = storageNuvem.ref(caminho);
+        await Promise.race([
+          ref.put(blob, { contentType: blob.type }),
+          new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout no upload para Storage')), 15000))
+        ]);
+        const url = await ref.getDownloadURL();
+        return url;
+      } catch (err) {
+        console.warn('Upload para Firebase Storage indisponível, mantendo fallback comprimido:', err?.code || err?.message);
+        return dataUrl;
       }
     }
 
-    function testarEForcarSincronizacao() {
-      if (!dbNuvem) return alert("❌ Firebase não conectado ou offline.");
-      salvarBancoLocal();
-      alert("✅ Sincronização em tempo real confirmada!");
+    function atualizarStatusUINuvem() {
+      const badge = document.getElementById('badge-status-nuvem');
+      const dot = document.getElementById('dot-status-nuvem');
+      const txt = document.getElementById('texto-status-nuvem');
+      const pendentesCount = Object.keys(filaPendenteNuvem).length;
+
+      if (badge && dot && txt) {
+        if (ultimoErroNuvem) {
+          badge.className = "cursor-pointer text-xs bg-red-900 text-red-100 border border-red-400 px-2 py-0.5 rounded-full font-bold flex items-center gap-1";
+          dot.className = "w-2 h-2 rounded-full bg-red-400";
+          txt.textContent = "Erro na Nuvem (ver aviso)";
+        } else if (nuvemConectada) {
+          badge.className = "cursor-pointer text-xs bg-green-900 text-green-200 border border-green-400 px-2 py-0.5 rounded-full font-bold flex items-center gap-1";
+          dot.className = "w-2 h-2 rounded-full bg-green-400 animate-pulse";
+          txt.textContent = pendentesCount > 0 ? `Sincronizando (${pendentesCount})...` : "Nuvem Conectada";
+        } else {
+          badge.className = "cursor-pointer text-xs bg-yellow-900 text-yellow-200 border border-yellow-400 px-2 py-0.5 rounded-full font-bold flex items-center gap-1";
+          dot.className = "w-2 h-2 rounded-full bg-yellow-400";
+          txt.textContent = pendentesCount > 0 ? `Offline (${pendentesCount} pendente)` : "Modo Offline";
+        }
+      }
+
+      const banner = document.getElementById('alerta-nuvem-banner');
+      if (banner) {
+        if (ultimoErroNuvem) {
+          banner.classList.remove('hidden');
+          banner.className = "mb-4 p-3 rounded-xl border-2 bg-red-50 border-red-400 text-red-900 text-xs font-semibold flex flex-wrap items-center justify-between gap-2";
+          banner.innerHTML = `
+            <span>⚠️ <strong>Atenção ao salvamento na nuvem:</strong> ${ultimoErroNuvem} (Os dados foram guardados localmente neste aparelho na fila offline).</span>
+            <button onclick="sincronizarFilaPendente()" class="bg-red-700 text-white px-3 py-1 rounded-lg font-bold">Tentar Sincronizar Agora</button>
+          `;
+        } else if (pendentesCount > 0) {
+          banner.classList.remove('hidden');
+          banner.className = "mb-4 p-3 rounded-xl border-2 bg-yellow-50 border-yellow-400 text-yellow-900 text-xs font-semibold flex flex-wrap items-center justify-between gap-2";
+          banner.innerHTML = `
+            <span>⏳ Existem <strong>${pendentesCount}</strong> alteração(ões) salva(s) localmente aguardando envio para o Firebase.</span>
+            <button onclick="sincronizarFilaPendente()" class="bg-yellow-700 text-white px-3 py-1 rounded-lg font-bold">Sincronizar Agora</button>
+          `;
+        } else {
+          banner.classList.add('hidden');
+        }
+      }
+
+      const diag = document.getElementById('admin-nuvem-diagnostico');
+      if (diag) {
+        diag.textContent = ultimoErroNuvem
+          ? `❌ ${ultimoErroNuvem}`
+          : (nuvemConectada ? `✅ Conectado (${auditoria.length} registros em nuvem)` : '🟡 Offline (usando cache IndexedDB)');
+      }
+      const fc = document.getElementById('admin-fila-count');
+      if (fc) fc.textContent = String(pendentesCount);
+    }
+
+    // Grava apenas os caminhos modificados (nunca sobrescreve listas inteiras!)
+    async function gravarAlteracoesNuvem(updatesMap) {
+      await salvarCacheIndexedDB();
+      atualizarTudo();
+
+      if (!dbNuvem) {
+        Object.assign(filaPendenteNuvem, updatesMap);
+        await salvarCacheIndexedDB();
+        atualizarStatusUINuvem();
+        return { ok: false, motivo: 'Firebase SDK não carregado.' };
+      }
+
+      try {
+        const pacoteLimpo = {};
+        Object.entries(updatesMap).forEach(([caminho, valor]) => {
+          pacoteLimpo[caminho] = valor === null ? null : limparObjetoParaFirebase(valor);
+        });
+        await dbNuvem.ref().update(pacoteLimpo);
+        Object.keys(updatesMap).forEach(k => delete filaPendenteNuvem[k]);
+        ultimoErroNuvem = null;
+        await salvarCacheIndexedDB();
+        atualizarStatusUINuvem();
+        return { ok: true };
+      } catch (err) {
+        console.error("Erro ao gravar no Firebase:", err);
+        Object.assign(filaPendenteNuvem, updatesMap);
+        const msg = (err && err.code === 'PERMISSION_DENIED')
+          ? 'Permissão negada nas Regras do Firebase Realtime Database (verifique se a regra de teste expirou).'
+          : (err?.message || 'Falha de rede ao enviar para o Firebase.');
+        ultimoErroNuvem = msg;
+        await salvarCacheIndexedDB();
+        atualizarStatusUINuvem();
+        return { ok: false, motivo: msg };
+      }
+    }
+
+    async function sincronizarFilaPendente() {
+      const chaves = Object.keys(filaPendenteNuvem);
+      if (!chaves.length) {
+        ultimoErroNuvem = null;
+        atualizarStatusUINuvem();
+        return true;
+      }
+      if (!dbNuvem) return false;
+      const copia = { ...filaPendenteNuvem };
+      const res = await gravarAlteracoesNuvem(copia);
+      if (res.ok) {
+        const st = document.getElementById('admin-backup-status');
+        if (st) st.textContent = `✅ ${chaves.length} item(ns) pendente(s) sincronizado(s) com o Firebase em ${new Date().toLocaleTimeString('pt-BR')}.`;
+      }
+      return res.ok;
+    }
+
+    async function testarEForcarSincronizacao() {
+      if (!dbNuvem) return alert("❌ Firebase não inicializado (sem internet ou bloqueado).");
+      const ok = await sincronizarFilaPendente();
+      if (ok) {
+        alert(`✅ Conexão ativa com Firebase!\n\n• Registros de auditoria: ${auditoria.length}\n• Colaboradores: ${colaboradores.length}\n• Estoque: ${estoque.length}`);
+      } else {
+        alert("⚠️ Não foi possível enviar a fila pendente:\n" + (ultimoErroNuvem || "Sem conexão no momento."));
+      }
+    }
+
+    function mapearSnapshotDeduplicado(snap, mapaChaves, idField = 'id') {
+      const porId = new Map();
+      snap.forEach(child => {
+        const val = child.val();
+        if (!val || typeof val !== 'object') return;
+        const id = String(val[idField] || child.key);
+        const ehChaveNumerica = /^\d+$/.test(child.key);
+        const jaExiste = porId.has(id);
+        // Se houver duplicidade entre chave numérica antiga e chave por ID, prefere a chave por ID
+        if (!jaExiste || (!ehChaveNumerica && /^\d+$/.test(mapaChaves[id] || ''))) {
+          porId.set(id, { ...val, [idField]: val[idField] || id });
+          mapaChaves[id] = child.key;
+        }
+      });
+      return Array.from(porId.values());
     }
 
     function iniciarSincronizacaoNuvem() {
-      if (!dbNuvem) return;
+      if (!dbNuvem) {
+        atualizarStatusUINuvem();
+        return;
+      }
       try {
-        dbNuvem.ref('bavgru/auditoria').on('value', s => { if (s.val()) { auditoria = Array.isArray(s.val()) ? s.val() : Object.values(s.val()); atualizarTudo(); } });
-        dbNuvem.ref('bavgru/estoque').on('value', s => { if (s.val()) { estoque = Array.isArray(s.val()) ? s.val() : Object.values(s.val()); atualizarTudo(); } });
-        dbNuvem.ref('bavgru/colaboradores').on('value', s => {
-          if (s.val()) {
-            const arr = Array.isArray(s.val()) ? s.val() : Object.values(s.val());
-            colaboradores = arr.map(c => {
+        dbNuvem.ref('.info/connected').on('value', snap => {
+          nuvemConectada = snap.val() === true;
+          atualizarStatusUINuvem();
+          if (nuvemConectada && Object.keys(filaPendenteNuvem).length > 0) {
+            sincronizarFilaPendente();
+          }
+        });
+
+        dbNuvem.ref('bavgru/auditoria').on('value', snap => {
+          inicialSyncConcluida.auditoria = true;
+          const lista = mapearSnapshotDeduplicado(snap, fbKeys.auditoria, 'id');
+          // Mescla itens que estejam aguardando na fila offline local para não sumirem antes do envio
+          const mapa = new Map(lista.map(r => [String(r.id), r]));
+          Object.entries(filaPendenteNuvem).forEach(([path, val]) => {
+            if (path.startsWith('bavgru/auditoria/')) {
+              const id = path.replace('bavgru/auditoria/', '');
+              if (val === null) mapa.delete(id);
+              else if (val && typeof val === 'object') mapa.set(String(val.id || id), val);
+            }
+          });
+          auditoria = ordenarAuditoria(Array.from(mapa.values()));
+          salvarCacheIndexedDB();
+          atualizarTudo();
+        }, err => {
+          ultimoErroNuvem = 'Erro ao ler auditoria do Firebase: ' + (err?.code || err?.message);
+          atualizarStatusUINuvem();
+        });
+
+        dbNuvem.ref('bavgru/estoque').on('value', snap => {
+          inicialSyncConcluida.estoque = true;
+          const lista = mapearSnapshotDeduplicado(snap, fbKeys.estoque, 'id');
+          if (lista.length) {
+            const mapa = new Map(lista.map(e => [String(e.id), e]));
+            Object.entries(filaPendenteNuvem).forEach(([path, val]) => {
+              if (path.startsWith('bavgru/estoque/')) {
+                const id = path.replace('bavgru/estoque/', '');
+                if (val === null) mapa.delete(id);
+                else if (val && typeof val === 'object') mapa.set(String(val.id || id), val);
+              }
+            });
+            estoque = Array.from(mapa.values());
+            forcarAtualizacaoEstoqueBrim();
+            salvarCacheIndexedDB();
+            atualizarTudo();
+          }
+        }, err => {
+          ultimoErroNuvem = 'Erro ao ler estoque do Firebase: ' + (err?.code || err?.message);
+          atualizarStatusUINuvem();
+        });
+
+        dbNuvem.ref('bavgru/colaboradores').on('value', snap => {
+          inicialSyncConcluida.colaboradores = true;
+          const lista = mapearSnapshotDeduplicado(snap, fbKeys.colaboradores, 'id');
+          if (lista.length) {
+            const mapa = new Map();
+            lista.forEach(c => {
               const ex = colaboradores.find(x => String(x.matricula) === String(c.matricula));
               const descritoresNuvem = Array.isArray(c.descritoresFaciais) ? c.descritoresFaciais.filter(d => Array.isArray(d) && d.length === 128) : [];
               const descritoresLocais = ex ? descritoresDoColaborador(ex) : [];
-              return {
+              mapa.set(String(c.id), {
                 ...c,
+                ghe: c.ghe || obterGheOficialPgr(c.funcao, c.naoUtilizaCinto),
                 fotoFacial: c.fotoFacial || (ex ? ex.fotoFacial : ""),
                 fotosBiometricas: (c.fotosBiometricas && c.fotosBiometricas.length) ? c.fotosBiometricas : (ex ? (ex.fotosBiometricas || []) : []),
                 descritoresFaciais: descritoresNuvem.length ? descritoresNuvem : descritoresLocais,
                 ativo: c.ativo !== false
-              };
+              });
             });
+            Object.entries(filaPendenteNuvem).forEach(([path, val]) => {
+              if (path.startsWith('bavgru/colaboradores/') && val && typeof val === 'object') {
+                mapa.set(String(val.id), val);
+              }
+            });
+            colaboradores = Array.from(mapa.values());
             invalidarIndiceFacial();
+            salvarCacheIndexedDB();
             atualizarTudo();
           }
+        }, err => {
+          ultimoErroNuvem = 'Erro ao ler colaboradores do Firebase: ' + (err?.code || err?.message);
+          atualizarStatusUINuvem();
         });
-        dbNuvem.ref('bavgru/toxicologico').on('value', s => { if (s.val()) { examesToxicologicos = Array.isArray(s.val()) ? s.val() : Object.values(s.val()); renderToxicologico(); } });
-        dbNuvem.ref('bavgru/logExclusoes').on('value', s => { if (s.val()) { logExclusoes = Array.isArray(s.val()) ? s.val() : Object.values(s.val()); atualizarTudo(); } });
+
+        dbNuvem.ref('bavgru/toxicologico').on('value', snap => {
+          inicialSyncConcluida.toxicologico = true;
+          examesToxicologicos = mapearSnapshotDeduplicado(snap, fbKeys.toxicologico, 'id');
+          salvarCacheIndexedDB();
+          renderToxicologico();
+        });
+
+        dbNuvem.ref('bavgru/logExclusoes').on('value', snap => {
+          inicialSyncConcluida.logExclusoes = true;
+          logExclusoes = mapearSnapshotDeduplicado(snap, fbKeys.logExclusoes, 'id');
+          salvarCacheIndexedDB();
+          atualizarTudo();
+        });
       } catch (err) {
         console.warn("Erro no listener Firebase:", err);
       }
     }
 
-    // --- 5. NAVEGAÇÃO ENTRE ABAS ---
+    // --- 5.1 BACKUP E MIGRAÇÃO PARA RETENÇÃO DE 6+ ANOS ---
+    function exportarBackupCompletoJSON() {
+      const payload = {
+        sistema: 'SSMA BAVGRU - Vibra Energia',
+        versaoBackup: 2,
+        geradoEm: new Date().toISOString(),
+        totais: {
+          auditoria: auditoria.length,
+          colaboradores: colaboradores.length,
+          estoque: estoque.length,
+          examesToxicologicos: examesToxicologicos.length,
+          logExclusoes: logExclusoes.length
+        },
+        dados: {
+          auditoria,
+          colaboradores,
+          estoque,
+          examesToxicologicos,
+          logExclusoes
+        }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `Backup_SSMA_BAVGRU_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function restaurarBackupCompletoJSON(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = async function (e) {
+        try {
+          const json = JSON.parse(e.target.result);
+          const dados = json.dados || json;
+          if (!dados || (!Array.isArray(dados.auditoria) && !Array.isArray(dados.colaboradores))) {
+            return alert('❌ Arquivo de backup inválido.');
+          }
+          if (!confirm(`Restaurar backup?\n\n• Auditoria no arquivo: ${(dados.auditoria || []).length}\n• Colaboradores: ${(dados.colaboradores || []).length}\n• Estoque: ${(dados.estoque || []).length}\n\nOs registros faltantes serão mesclados sem apagar os atuais.`)) return;
+
+          const updates = {};
+          const audMap = new Map(auditoria.map(r => [String(r.id), r]));
+          (dados.auditoria || []).forEach(r => {
+            if (r && r.id && !audMap.has(String(r.id))) {
+              audMap.set(String(r.id), r);
+              const k = fbKeys.auditoria[r.id] || chaveSeguraFirebase(r.id);
+              updates['bavgru/auditoria/' + k] = r;
+            }
+          });
+          auditoria = ordenarAuditoria(Array.from(audMap.values()));
+
+          const toxMap = new Map(examesToxicologicos.map(t => [String(t.id), t]));
+          (dados.examesToxicologicos || []).forEach(t => {
+            if (t && t.id && !toxMap.has(String(t.id))) {
+              toxMap.set(String(t.id), t);
+              const k = fbKeys.toxicologico[t.id] || chaveSeguraFirebase(t.id);
+              updates['bavgru/toxicologico/' + k] = t;
+            }
+          });
+          examesToxicologicos = Array.from(toxMap.values());
+
+          const colabMap = new Map(colaboradores.map(c => [String(c.id), c]));
+          (dados.colaboradores || []).forEach(c => {
+            if (c && c.id && !colabMap.has(String(c.id))) {
+              colabMap.set(String(c.id), c);
+              const k = fbKeys.colaboradores[c.id] || chaveSeguraFirebase(c.id);
+              updates['bavgru/colaboradores/' + k] = c;
+            }
+          });
+          colaboradores = Array.from(colabMap.values());
+
+          const res = await gravarAlteracoesNuvem(updates);
+          alert(res.ok ? '✅ Backup restaurado e sincronizado com o Firebase!' : '⚠️ Restaurado localmente; pendente envio para a nuvem: ' + res.motivo);
+        } catch (err) {
+          alert('❌ Erro ao ler arquivo de backup: ' + err.message);
+        } finally {
+          event.target.value = '';
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    async function migrarDadosAntigosParaStorage() {
+      if (!storageNuvem || !dbNuvem) {
+        return alert('❌ Firebase Storage ou Realtime Database não está conectado.');
+      }
+      if (!confirm('Esta ação envia fotos/assinaturas antigas em Base64 para o Firebase Storage e remove texto duplicado do termo legal, deixando o banco leve para 6+ anos. Continuar?')) return;
+
+      const st = document.getElementById('admin-backup-status');
+      let migrados = 0;
+      const updates = {};
+
+      for (const r of auditoria) {
+        let alterou = false;
+        if (r.termoLegal) {
+          delete r.termoLegal;
+          r.termoVersao = r.termoVersao || TERMO_VERSAO_ATUAL;
+          alterou = true;
+        }
+        if (r.foto && r.foto.startsWith('data:')) {
+          const url = await uploadDataUrlParaStorage(`bavgru/auditoria/${chaveSeguraFirebase(r.id)}/foto.jpg`, r.foto);
+          if (url && !url.startsWith('data:')) { r.foto = url; alterou = true; }
+        }
+        if (r.assinatura && r.assinatura.startsWith('data:')) {
+          const url = await uploadDataUrlParaStorage(`bavgru/auditoria/${chaveSeguraFirebase(r.id)}/assinatura.png`, r.assinatura);
+          if (url && !url.startsWith('data:')) { r.assinatura = url; alterou = true; }
+        }
+        if (alterou) {
+          const k = fbKeys.auditoria[r.id] || chaveSeguraFirebase(r.id);
+          updates['bavgru/auditoria/' + k] = r;
+          migrados++;
+          if (st) st.textContent = `⏳ Otimizando registros: ${migrados}...`;
+        }
+      }
+
+      if (migrados === 0) {
+        if (st) st.textContent = '✅ Todos os registros já estão otimizados.';
+        return alert('✅ Nenhum registro antigo pendente de otimização.');
+      }
+
+      const res = await gravarAlteracoesNuvem(updates);
+      if (st) st.textContent = res.ok ? `✅ ${migrados} registro(s) migrado(s) para Storage com sucesso!` : `⚠️ Erro: ${res.motivo}`;
+      alert(res.ok ? `✅ Otimização concluída! ${migrados} registro(s) atualizado(s).` : `⚠️ Falha ao salvar na nuvem: ${res.motivo}`);
+    }
+
+    // --- 5.2 NAVEGAÇÃO ENTRE ABAS ---
     function switchTab(tab) {
       const tabs = ['dashboard', 'dispensacao', 'inspecao', 'pendencias', 'nao-cinto', 'estoque', 'colaboradores', 'admin'];
       tabs.forEach(t => {
@@ -1390,7 +1839,7 @@
     }
 
     // --- 6. GERENCIAMENTO DE FOTOS ROBUSTO ---
-    function comprimirImagemBase64(imgElement, maxDim = 800, quality = 0.7) {
+    function comprimirImagemBase64(imgElement, maxDim = 640, quality = 0.65) {
       const c = document.createElement('canvas');
       let w = imgElement.naturalWidth || imgElement.videoWidth || imgElement.width || 640;
       let h = imgElement.naturalHeight || imgElement.videoHeight || imgElement.height || 480;
@@ -1444,7 +1893,7 @@
         return;
       }
       try {
-        const fotoBase64 = comprimirImagemBase64(v, 800, 0.70);
+        const fotoBase64 = comprimirImagemBase64(v, 640, 0.65);
         fotosCapturadas[tipo] = fotoBase64;
         const img = document.getElementById('foto-' + tipo + '-preview');
         img.src = fotoBase64;
@@ -1466,7 +1915,7 @@
       reader.onload = function(e) {
         const tempImg = new Image();
         tempImg.onload = function() {
-          const comprimida = comprimirImagemBase64(tempImg, 800, 0.70);
+          const comprimida = comprimirImagemBase64(tempImg, 640, 0.65);
           fotosCapturadas[tipo] = comprimida;
           const preview = document.getElementById('foto-' + tipo + '-preview');
           preview.src = comprimida;
@@ -1503,6 +1952,11 @@
       m.classList.add('flex');
     }
 
+    function visualizarFotoRegistro(id) {
+      const r = auditoria.find(x => x.id === id);
+      if (r && r.foto) visualizarFotoModal(r.foto);
+    }
+
     function fecharModalFotoZoom() {
       const m = document.getElementById('modal-foto-zoom');
       m.classList.add('hidden');
@@ -1511,7 +1965,6 @@
 
     // ============================================================
     // MOTOR DE RECONHECIMENTO FACIAL REAL (face-api.js / TensorFlow.js)
-    // Processamento 100% no dispositivo: nenhuma imagem sai do aparelho.
     // ============================================================
     const FACE_LIB_CDNS = [
       'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js',
@@ -1521,22 +1974,20 @@
       'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model',
       'https://unpkg.com/@vladmandic/face-api@1.7.13/model'
     ];
-    const FACE_LIMIAR_MATCH = 0.52;      // distância euclidiana (128-D) para match confiável
-    const FACE_LIMIAR_AUTO = 0.45;       // match forte: confirma automaticamente
-    const FACE_LIMIAR_CANDIDATO = 0.64;  // distância máxima para sugerir candidatos
+    const FACE_LIMIAR_MATCH = 0.52;
+    const FACE_LIMIAR_AUTO = 0.45;
+    const FACE_LIMIAR_CANDIDATO = 0.64;
 
     let motorFacialCarregado = false;
     let motorFacialCarregando = null;
     let motorFacialErro = null;
-    let indexFacial = null;              // cache de descritores por colaborador
+    let indexFacial = null;
 
     function facialSuportado() {
       return (!!window.isSecureContext || location.hostname === 'localhost' || location.hostname === '127.0.0.1');
     }
 
-    function invalidarIndiceFacial() {
-      indexFacial = null;
-    }
+    function invalidarIndiceFacial() { indexFacial = null; }
 
     function carregarScriptExterno(url) {
       return new Promise((resolve, reject) => {
@@ -1620,14 +2071,14 @@
     function imagemCarregada(src) {
       return new Promise((resolve, reject) => {
         const img = new Image();
+        img.crossOrigin = 'anonymous';
         img.onload = () => resolve(img);
         img.onerror = () => reject(new Error('Imagem inválida ou corrompida.'));
         img.src = src;
       });
     }
 
-    // Gera a foto padronizada do rosto (recorte do rosto, quadrado, comprimido)
-    function recortarRostoBase64(img, deteccao, tamanho = 420, qualidade = 0.62) {
+    function recortarRostoBase64(img, deteccao, tamanho = 360, qualidade = 0.60) {
       const box = deteccao && deteccao.box ? deteccao.box : null;
       let sx = 0, sy = 0, sw = img.naturalWidth || img.width, sh = img.naturalHeight || img.height;
       if (box) {
@@ -1649,7 +2100,6 @@
       return c.toDataURL('image/jpeg', qualidade);
     }
 
-    // Extrai descritor facial (128-D) + foto padronizada de uma imagem estática
     async function analisarFotoFacial(dataUrl, gerarFoto = true) {
       await carregarMotorFacial();
       const img = await imagemCarregada(dataUrl);
@@ -1685,10 +2135,6 @@
       };
     }
 
-    function extrairDescritorFacial(dataUrl) {
-      return analisarFotoFacial(dataUrl, false).then(r => r.descritor);
-    }
-
     function descritoresDoColaborador(c) {
       const lista = [];
       if (c && Array.isArray(c.descritoresFaciais)) {
@@ -1714,7 +2160,6 @@
       return colaboradores.filter(c => c.ativo !== false && descritoresDoColaborador(c).length).length;
     }
 
-    // Ranking de semelhança de um descritor capturado contra toda a base
     function compararComBaseFacial(descritor) {
       const indice = montarIndiceFacial();
       const resultados = [];
@@ -1738,14 +2183,7 @@
       return Math.max(0, Math.min(99.4, Math.round(pct * 10) / 10));
     }
 
-    function diagnosticarMotorFacial() {
-      if (motorFacialErro) return `❌ ${motorFacialErro}`;
-      if (motorFacialCarregando && !motorFacialCarregado) return '⏳ Baixando modelos faciais...';
-      if (motorFacialCarregado) return '✅ Motor facial pronto (offline após o 1º uso)';
-      return '⚪ Motor facial ainda não iniciado';
-    }
-
-    // --- RECONHECIMENTO FACIAL BIOMÉTRICO (NR-06) - CAMADA DE INTERFACE ---
+    // --- RECONHECIMENTO FACIAL - INTERFACE ---
     let streamFacial = null;
     let colabFacialReconhecido = null;
     let fotoFacialCapturada = null;
@@ -1795,10 +2233,7 @@
 
     function limparCanvasOverlayFacial() {
       const c = document.getElementById('canvas-facial-overlay');
-      if (c) {
-        const ctx = c.getContext('2d');
-        ctx.clearRect(0, 0, c.width, c.height);
-      }
+      if (c) c.getContext('2d').clearRect(0, 0, c.width, c.height);
     }
 
     function desenharOverlayFacial(deteccao, cor) {
@@ -1822,11 +2257,10 @@
       ctx.strokeStyle = cor || '#22c55e';
       ctx.lineWidth = 3;
       ctx.lineCap = 'round';
-      const pontos = [
+      [
         [x, y, 1, 1], [x + w, y, -1, 1],
         [x, y + h, 1, -1], [x + w, y + h, -1, -1]
-      ];
-      pontos.forEach(([px, py, dx, dy]) => {
+      ].forEach(([px, py, dx, dy]) => {
         ctx.beginPath();
         ctx.moveTo(px + dx * canto, py);
         ctx.lineTo(px, py);
@@ -1839,11 +2273,11 @@
       const v = document.getElementById('video-facial');
       if (!v) return false;
       if (!facialSuportado()) {
-        mostrarAvisoMotorFacial('📷 A câmera exige conexão segura (https://) ou acesso por localhost. Acesse o app pelo link publicado.', 'erro');
+        mostrarAvisoMotorFacial('📷 A câmera exige conexão segura (https://) ou acesso por localhost.', 'erro');
         return false;
       }
       if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-        mostrarAvisoMotorFacial('📷 Este navegador não permite acesso direto à câmera. Abra pelo Chrome/Edge/Safari em link https.', 'erro');
+        mostrarAvisoMotorFacial('📷 Este navegador não permite acesso direto à câmera.', 'erro');
         return false;
       }
       try {
@@ -1857,7 +2291,7 @@
         return true;
       } catch (e) {
         const msg = (e && e.name === 'NotAllowedError')
-          ? 'Permissão de câmera negada. Toque no ícone da câmera na barra de endereço e permita o acesso.'
+          ? 'Permissão de câmera negada. Permita o acesso na barra de endereço.'
           : 'Câmera indisponível: ' + (e.message || e.name || 'erro desconhecido');
         mostrarAvisoMotorFacial('📷 ' + msg, 'erro');
         return false;
@@ -1908,7 +2342,7 @@
 
       const totalBio = biometriasCadastradas();
       if (totalBio === 0) {
-        mostrarAvisoMotorFacial('⚠️ Nenhuma biometria cadastrada ainda. Vá em <b>👥 Efetivo</b> → <b>📸 Carregar Foto</b> para cadastrar os colaboradores. A identificação automática exige pelo menos uma foto por pessoa.', 'warn');
+        mostrarAvisoMotorFacial('⚠️ Nenhuma biometria cadastrada ainda. Vá em <b>👥 Efetivo</b> → <b>📸 Carregar Foto</b> para cadastrar os colaboradores.', 'warn');
       }
 
       definirStatusFacial('Iniciando câmera...', 'busca');
@@ -1925,7 +2359,7 @@
         setTimeout(() => { if (!facialOcupado) mostrarAvisoMotorFacial(''); }, 3500);
       } catch (e) {
         definirStatusFacial('Falha no motor facial', 'erro');
-        mostrarAvisoMotorFacial('❌ ' + (e.message || 'Não foi possível carregar o motor facial.') + ' A identificação automática fica desativada, mas você pode selecionar o colaborador manualmente.', 'erro');
+        mostrarAvisoMotorFacial('❌ ' + (e.message || 'Não foi possível carregar o motor facial.'), 'erro');
         const btn = document.getElementById('btn-iniciar-scan-facial');
         if (btn) { btn.classList.remove('hidden'); btn.disabled = true; }
         preencherSelectMatchFacial([]);
@@ -2002,9 +2436,7 @@
               matchFacialEstavel = 0;
             }
           }
-        } catch (e) {
-          // silencioso: apenas continua o loop
-        }
+        } catch (e) {}
         facialOcupado = false;
         if (loopFacialAtivo) loopFacialTimer = setTimeout(passo, 300);
       };
@@ -2015,14 +2447,13 @@
       colabFacialReconhecido = colab;
       matchFacialEstavel = 0;
 
-      // Interrompe a varredura contínua para não sobrescrever o resultado já exibido
       loopFacialAtivo = false;
       if (loopFacialTimer) { clearTimeout(loopFacialTimer); loopFacialTimer = null; }
 
       try {
-        fotoFacialCapturada = recortarRostoBase64(videoEl, det && det.detection, 512, 0.72);
+        fotoFacialCapturada = recortarRostoBase64(videoEl, det && det.detection, 480, 0.65);
       } catch (e) {
-        fotoFacialCapturada = comprimirImagemBase64(videoEl, 640, 0.7);
+        fotoFacialCapturada = comprimirImagemBase64(videoEl, 640, 0.65);
       }
 
       const imgAoVivo = document.getElementById('foto-match-aovivo');
@@ -2046,7 +2477,6 @@
         hashEl.textContent = pct !== null
           ? `🎯 Semelhança biométrica: ${pct}% | Distância ${dist.toFixed(3)} | Hash ${colab.matricula}`
           : `🖐️ Identificação manual | Hash ${colab.matricula}`;
-        hashEl.className = 'text-xs text-green-900 font-mono font-bold leading-snug';
       }
 
       document.getElementById('painel-resultado-facial')?.classList.remove('hidden');
@@ -2087,9 +2517,7 @@
     async function processarVarreduraFacial() {
       const btn = document.getElementById('btn-iniciar-scan-facial');
       const video = document.getElementById('video-facial');
-      if (!video || !video.srcObject) {
-        return alert('Câmera não inicializada. Verifique a permissão de câmera do navegador.');
-      }
+      if (!video || !video.srcObject) return alert('Câmera não inicializada.');
       if (facialOcupado) return;
       facialOcupado = true;
       if (btn) btn.disabled = true;
@@ -2142,7 +2570,7 @@
       if (!fotoFacialCapturada) {
         const v = document.getElementById('video-facial');
         if (v && v.srcObject) {
-          try { fotoFacialCapturada = comprimirImagemBase64(v, 640, 0.7); } catch (e) {}
+          try { fotoFacialCapturada = comprimirImagemBase64(v, 480, 0.65); } catch (e) {}
         }
       }
       const imgAoVivo = document.getElementById('foto-match-aovivo');
@@ -2155,7 +2583,7 @@
       const hashEl = document.getElementById('colab-reconhecido-hash');
       if (hashEl) {
         hashEl.textContent = temBio
-          ? `🖐️ Seleção manual sobre colaborador com biometria | Hash ${colab.matricula}`
+          ? `🖐️ Seleção manual | Hash ${colab.matricula}`
           : `⚠️ Colaborador sem biometria cadastrada | Hash ${colab.matricula}`;
       }
       document.getElementById('painel-resultado-facial')?.classList.remove('hidden');
@@ -2215,24 +2643,18 @@
         document.getElementById('btn-remover-foto-disp')?.classList.remove('hidden');
       }
 
-      // Registra a captura como reforço de biometria (aprendizado contínuo)
-      if (fotoFacialCapturada && descritoresDoColaborador(colab).length === 0) {
-        colab.fotoFacial = fotoFacialCapturada;
-      }
-
       suprimirFacialAutoAte = Date.now() + 120000;
       aplicarColaboradorNaTela(colab, facialDestinoAoConfirmar);
       fecharModalFacial();
-      salvarBancoLocal();
       atualizarStatusBarFacial();
     }
 
-    // --- CADASTRO DE BIOMETRIA FACIAL DO COLABORADOR (por foto) ---
+    // --- CADASTRO DE BIOMETRIA FACIAL DO COLABORADOR ---
     let colabParaCadastroFacial = null;
     let streamCadFacial = null;
-    let fotoCadFacialTemp = null;        // foto principal (rosto recortado)
-    let descritoresCadTemp = [];         // até 3 descritores 128-D
-    let thumbsCadTemp = [];              // miniaturas das fotos usadas
+    let fotoCadFacialTemp = null;
+    let descritoresCadTemp = [];
+    let thumbsCadTemp = [];
 
     function atualizarPreviewCadFacial() {
       const imgPrev = document.getElementById('img-cad-facial-preview');
@@ -2256,11 +2678,11 @@
           status.innerHTML = 'Nenhuma foto carregada.';
         } else {
           const alerta = descritoresCadTemp.length === 0
-            ? '⚠️ Foto salva sem leitura facial. Clique em <b>📷 Analisar</b> para gerar a biometria.'
+            ? '⚠️ Foto salva sem leitura facial.'
             : '';
           status.className = 'text-xs p-2 rounded-lg border leading-snug ' +
             (descritoresCadTemp.length ? 'bg-green-50 border-green-300 text-green-800' : 'bg-yellow-50 border-yellow-300 text-yellow-900');
-          status.innerHTML = `${descritoresCadTemp.length ? '✅' : 'ℹ️'} <b>${descritoresCadTemp.length}</b> biometria(s) facial(is) pronta(s) para este colaborador.` +
+          status.innerHTML = `${descritoresCadTemp.length ? '✅' : 'ℹ️'} <b>${descritoresCadTemp.length}</b> biometria(s) facial(is) pronta(s).` +
             (descritoresCadTemp.length > 1 ? ' Quanto mais fotos, maior a precisão.' : ' Você pode adicionar até 3 fotos.') +
             (alerta ? '<br/>' + alerta : '');
         }
@@ -2273,7 +2695,7 @@
       colabParaCadastroFacial = c;
       fotoCadFacialTemp = c.fotoFacial || null;
       descritoresCadTemp = descritoresDoColaborador(c).slice(0, 3);
-      thumbsCadTemp = [];
+      thumbsCadTemp = (c.fotosBiometricas || []).slice(0, 3);
 
       document.getElementById('cad-facial-colab-titulo').textContent = `${c.nome} • Matrícula ${c.matricula}`;
       document.getElementById('video-cad-facial')?.classList.add('hidden');
@@ -2304,7 +2726,7 @@
       try {
         if (streamCadFacial) streamCadFacial.getTracks().forEach(t => t.stop());
         if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-          return alert('Câmera direta indisponível neste navegador. Use "📁 Carregar Foto" para enviar a imagem do colaborador.');
+          return alert('Câmera direta indisponível neste navegador. Use "📁 Carregar Foto".');
         }
         streamCadFacial = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
         v.srcObject = streamCadFacial;
@@ -2312,7 +2734,7 @@
         document.getElementById('img-cad-facial-preview')?.classList.add('hidden');
         document.getElementById('placeholder-cad-facial')?.classList.add('hidden');
       } catch (e) {
-        alert('Câmera indisponível: ' + (e.message || 'permissão negada') + '\nUse "📁 Carregar Foto" para anexar a imagem do rosto.');
+        alert('Câmera indisponível: ' + (e.message || 'permissão negada'));
       }
     }
 
@@ -2333,33 +2755,29 @@
 
       try {
         const resultado = await analisarFotoFacial(dataUrl, true);
-
         if (descritoresCadTemp.length >= 3) {
           descritoresCadTemp.shift();
           thumbsCadTemp.shift();
         }
         descritoresCadTemp.push(resultado.descritor);
-
         fotoCadFacialTemp = resultado.foto || dataUrl;
 
         try {
           const img = await imagemCarregada(fotoCadFacialTemp);
-          thumbsCadTemp.push(comprimirImagemBase64(img, 120, 0.6));
+          thumbsCadTemp.push(comprimirImagemBase64(img, 120, 0.55));
         } catch (e) { thumbsCadTemp.push(fotoCadFacialTemp); }
 
         atualizarPreviewCadFacial();
 
         if (status) {
           status.className = 'text-xs p-2 rounded-lg border leading-snug bg-green-50 border-green-300 text-green-800';
-          status.innerHTML = `✅ Rosto identificado na foto (${origem}) e biometria gerada.<br/>` +
-            `<b>${descritoresCadTemp.length}</b> biometria(s) cadastrada(s). Você pode adicionar mais fotos ou clicar em <b>💾 Salvar Biometria</b>.`;
+          status.innerHTML = `✅ Rosto identificado (${origem}) e biometria gerada.<br/><b>${descritoresCadTemp.length}</b> biometria(s) cadastrada(s). Clique em <b>💾 Salvar Biometria</b>.`;
         }
       } catch (e) {
         if (status) {
           status.className = 'text-xs p-2 rounded-lg border leading-snug bg-red-50 border-red-300 text-red-800';
           status.innerHTML = '❌ ' + (e.message || 'Não foi possível ler o rosto nesta foto.');
         }
-        // mantém a foto original para não perder o arquivo do colaborador
         if (!fotoCadFacialTemp) {
           fotoCadFacialTemp = dataUrl;
           atualizarPreviewCadFacial();
@@ -2369,9 +2787,9 @@
 
     async function capturarFotoCadFacial() {
       const v = document.getElementById('video-cad-facial');
-      if (!streamCadFacial) return alert('Ligue a câmera (📸 Câmera) antes de capturar, ou use "📁 Carregar Foto".');
+      if (!streamCadFacial) return alert('Ligue a câmera antes de capturar, ou use "📁 Carregar Foto".');
       try {
-        const dataUrl = comprimirImagemBase64(v, 800, 0.8);
+        const dataUrl = comprimirImagemBase64(v, 640, 0.75);
         pararCameraCadFacial();
         await registrarFotoFacialDoColaborador(dataUrl, 'câmera');
       } catch (err) {
@@ -2382,18 +2800,16 @@
     function processarArquivoCadFacial(event) {
       const file = event.target.files && event.target.files[0];
       if (!file) return;
-      if (file.size > 8 * 1024 * 1024) {
-        return alert('Arquivo muito grande (máx. 8 MB). Escolha uma foto menor.');
-      }
+      if (file.size > 8 * 1024 * 1024) return alert('Arquivo muito grande (máx. 8 MB).');
       const reader = new FileReader();
       reader.onload = async function (e) {
         const tempImg = new Image();
         tempImg.onload = async function () {
-          const comprimida = comprimirImagemBase64(tempImg, 1000, 0.82);
+          const comprimida = comprimirImagemBase64(tempImg, 800, 0.78);
           pararCameraCadFacial();
           await registrarFotoFacialDoColaborador(comprimida, file.name || 'arquivo');
         };
-        tempImg.onerror = () => alert('Não foi possível abrir este arquivo. Use uma imagem JPG/PNG.');
+        tempImg.onerror = () => alert('Não foi possível abrir este arquivo.');
         tempImg.src = e.target.result;
       };
       reader.readAsDataURL(file);
@@ -2402,7 +2818,7 @@
 
     function removerBiometriaFacialColab() {
       if (!colabParaCadastroFacial) return;
-      if (!confirm(`Limpar a(s) foto(s) e a biometria facial de ${colabParaCadastroFacial.nome}?\n\nO colaborador continuará cadastrado, apenas perde a identificação automática.`)) return;
+      if (!confirm(`Limpar a(s) foto(s) e a biometria facial de ${colabParaCadastroFacial.nome}?`)) return;
       fotoCadFacialTemp = null;
       descritoresCadTemp = [];
       thumbsCadTemp = [];
@@ -2416,78 +2832,77 @@
       if (!colabParaCadastroFacial) return;
       if (!fotoCadFacialTemp) return alert('Carregue a foto do rosto do colaborador antes de salvar.');
 
-      // Se a foto não gerou biometria ainda, tenta gerar agora
-      if (!descritoresCadTemp.length) {
-        const status = document.getElementById('cad-facial-status');
-        if (status) {
-          status.className = 'text-xs p-2 rounded-lg bg-blue-50 border border-blue-300 text-blue-900 leading-snug';
-          status.innerHTML = '⏳ Gerando a biometria a partir da foto carregada...';
-        }
-        try {
+      const btn = document.getElementById('btn-salvar-cad-facial');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Salvando...'; }
+
+      try {
+        if (!descritoresCadTemp.length) {
+          const status = document.getElementById('cad-facial-status');
+          if (status) {
+            status.className = 'text-xs p-2 rounded-lg bg-blue-50 border border-blue-300 text-blue-900 leading-snug';
+            status.innerHTML = '⏳ Gerando a biometria a partir da foto carregada...';
+          }
           const r = await analisarFotoFacial(fotoCadFacialTemp, true);
           descritoresCadTemp = [r.descritor];
           fotoCadFacialTemp = r.foto || fotoCadFacialTemp;
-        } catch (e) {
-          return alert('❌ ' + (e.message || 'Não foi possível extrair a biometria desta foto.') + '\n\nA foto será salva, mas o reconhecimento automático não funcionará com ela.');
         }
+
+        const c = colabParaCadastroFacial;
+        const urlFoto = await uploadDataUrlParaStorage(`bavgru/faciais/${chaveSeguraFirebase(c.id)}/perfil.jpg`, fotoCadFacialTemp);
+        c.fotoFacial = urlFoto;
+        c.descritoresFaciais = descritoresCadTemp.slice();
+        c.fotosBiometricas = thumbsCadTemp.slice();
+
+        invalidarIndiceFacial();
+        montarIndiceFacial(true);
+        const k = fbKeys.colaboradores[c.id] || chaveSeguraFirebase(c.id);
+        fbKeys.colaboradores[c.id] = k;
+        await gravarAlteracoesNuvem({ ['bavgru/colaboradores/' + k]: c });
+        fecharCadastroFacial();
+        alert(`✅ Biometria facial de ${c.nome} salva com sucesso!`);
+      } catch (e) {
+        alert('❌ ' + (e.message || 'Não foi possível extrair a biometria desta foto.'));
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '💾 Salvar Biometria'; }
       }
-
-      const c = colabParaCadastroFacial;
-      c.fotoFacial = fotoCadFacialTemp;
-      c.descritoresFaciais = descritoresCadTemp.slice();
-      c.fotosBiometricas = thumbsCadTemp.slice();
-
-      invalidarIndiceFacial();
-      montarIndiceFacial(true);
-      salvarBancoLocal();
-      fecharCadastroFacial();
-      alert(`✅ Biometria facial de ${c.nome} cadastrada com sucesso!\n\n` +
-        `• ${c.descritoresFaciais.length} leitura(s) facial(is)\n` +
-        `• Matrícula ${c.matricula}\n\n` +
-        `Agora, ao abrir a dispensação de EPI, o leitor facial reconhece ${c.nome.split(' ')[0]} automaticamente.`);
     }
 
-    // Gera biometria para colaboradores que já possuem foto, mas ainda sem descritor
     async function gerarBiometriasPendentes() {
       const pendentes = colaboradores.filter(c =>
         descritoresDoColaborador(c).length === 0 && (c.fotoFacial || (c.fotosBiometricas && c.fotosBiometricas.length))
       );
-      if (!pendentes.length) {
-        return alert('✅ Todos os colaboradores com foto já possuem biometria facial gerada.');
-      }
-      if (!confirm(`Encontrados ${pendentes.length} colaborador(es) com foto e sem biometria.\n\nGerar a biometria agora? O processo é feito neste aparelho e pode levar alguns minutos.`)) return;
+      if (!pendentes.length) return alert('✅ Todos os colaboradores com foto já possuem biometria facial gerada.');
+      if (!confirm(`Encontrados ${pendentes.length} colaborador(es) com foto e sem biometria. Gerar agora?`)) return;
 
-      const statusEl = document.getElementById('admin-facial-status') || document.getElementById('facial-motor-aviso');
       let ok = 0, falhas = 0;
+      const updates = {};
 
       for (let i = 0; i < pendentes.length; i++) {
         const c = pendentes[i];
-        if (statusEl) statusEl.textContent = `⏳ Processando ${i + 1}/${pendentes.length}: ${c.nome}...`;
         try {
           const origem = c.fotoFacial || (c.fotosBiometricas && c.fotosBiometricas[0]);
           const r = await analisarFotoFacial(origem, true);
           c.descritoresFaciais = [r.descritor];
-          c.fotoFacial = r.foto || origem;
-          salvarBancoLocal();
+          if (!c.fotoFacial || c.fotoFacial.startsWith('data:')) {
+            c.fotoFacial = await uploadDataUrlParaStorage(`bavgru/faciais/${chaveSeguraFirebase(c.id)}/perfil.jpg`, r.foto || origem);
+          }
+          const k = fbKeys.colaboradores[c.id] || chaveSeguraFirebase(c.id);
+          fbKeys.colaboradores[c.id] = k;
+          updates['bavgru/colaboradores/' + k] = c;
           ok++;
-        } catch (e) {
-          falhas++;
-        }
-        await new Promise(res => setTimeout(res, 120));
+        } catch (e) { falhas++; }
+        await new Promise(res => setTimeout(res, 100));
       }
 
+      if (Object.keys(updates).length) await gravarAlteracoesNuvem(updates);
       invalidarIndiceFacial();
       montarIndiceFacial(true);
       atualizarTudo();
-      alert(`✅ Biometrias geradas: ${ok}\n⚠️ Fotos sem rosto detectável: ${falhas}\n\nAs fotos sem detecção precisam ser substituídas por uma foto frontal e nítida.`);
-      if (statusEl) statusEl.textContent = `✅ ${ok} biometria(s) gerada(s) • ${falhas} foto(s) sem rosto detectável.`;
+      alert(`✅ Biometrias geradas: ${ok}\n⚠️ Fotos sem rosto detectável: ${falhas}`);
     }
 
-    // Controle de abertura automática do leitor facial na aba de dispensação
     function facialAutoAtivo() {
-      try {
-        return localStorage.getItem('bavgru_facial_auto') !== 'false';
-      } catch (e) { return true; }
+      try { return localStorage.getItem('bavgru_facial_auto') !== 'false'; } catch (e) { return true; }
     }
 
     function alternarFacialAuto(ativo) {
@@ -2633,10 +3048,7 @@
 
     function limparBuscaDispensacao() {
       const inp = document.getElementById('disp-busca-colaborador');
-      if (inp) {
-        inp.value = '';
-        filtrarColaboradoresDispensacao();
-      }
+      if (inp) { inp.value = ''; filtrarColaboradoresDispensacao(); }
     }
 
     function filtrarEpisDispensacao() {
@@ -2661,10 +3073,7 @@
 
     function limparBuscaEpi() {
       const inp = document.getElementById('disp-busca-epi');
-      if (inp) {
-        inp.value = '';
-        filtrarEpisDispensacao();
-      }
+      if (inp) { inp.value = ''; filtrarEpisDispensacao(); }
     }
 
     function ehNomeFeminino(nome, funcao) {
@@ -2738,9 +3147,7 @@
           return nomeE.includes(termoB) || termoB.split(' ').every(w => nomeE.includes(w));
         }) || estoque.find(e => (e.nome || '').toLowerCase().includes(item.termo.toLowerCase()));
 
-        if (est) {
-          carrinhoDispensacao.push({ id: est.id, nome: est.nome, ca: est.ca, qtd: item.qtd });
-        }
+        if (est) carrinhoDispensacao.push({ id: est.id, nome: est.nome, ca: est.ca, qtd: item.qtd });
       });
 
       renderCarrinhoDispensacao();
@@ -2759,7 +3166,6 @@
       }
 
       if (select) select.dataset.usuarioSelecionou = "true";
-
       if (card) card.classList.remove('hidden');
       document.getElementById('disp-colab-info').textContent = `👤 ${c.nome} (Matrícula: ${c.matricula})`;
       document.getElementById('disp-colab-cargo').textContent = `Função: ${c.funcao} | 📋 ${c.ghe || 'GHE 03 - ABASTECIMENTO'} (PGR 2026 Vibra BAVGRU)`;
@@ -2819,7 +3225,7 @@
       `).join('') : `<tr><td colspan="4" class="p-3 text-center text-gray-400 italic">Nenhum EPI adicionado na lista.</td></tr>`;
     }
 
-    function salvarDispensacao() {
+    async function salvarDispensacao() {
       const colab = colaboradores.find(c => c.id === document.getElementById('disp-colaborador').value);
       const liberador = (document.getElementById('disp-liberador')?.value || '').trim();
       const canvas = document.getElementById('canvas-disp');
@@ -2827,9 +3233,7 @@
       if (!carrinhoDispensacao.length) {
         const est = estoque.find(e => e.id === document.getElementById('disp-epi').value);
         const qtd = parseInt(document.getElementById('disp-qtd').value || '1', 10);
-        if (est && qtd > 0) {
-          carrinhoDispensacao.push({ id: est.id, nome: est.nome, ca: est.ca, qtd });
-        }
+        if (est && qtd > 0) carrinhoDispensacao.push({ id: est.id, nome: est.nome, ca: est.ca, qtd });
       }
 
       if (!colab) return alert('Selecione o colaborador destinatário.');
@@ -2846,41 +3250,69 @@
         }
       }
 
-      for (const it of carrinhoDispensacao) {
-        const e = estoque.find(x => x.id === it.id);
-        if (e) e.qtd -= it.qtd;
+      const btn = document.getElementById('btn-salvar-dispensacao');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Salvando ficha na nuvem...'; }
+
+      try {
+        const agora = Date.now();
+        const regId = 'NR06-' + agora;
+        const assinaturaRaw = canvas.dataset.assinado === "true" ? canvas.toDataURL('image/png') : "";
+        const fotoRaw = fotosCapturadas.disp || "";
+
+        const [fotoUrl, assinaturaUrl] = await Promise.all([
+          uploadDataUrlParaStorage(`bavgru/auditoria/${regId}/foto.jpg`, fotoRaw),
+          uploadDataUrlParaStorage(`bavgru/auditoria/${regId}/assinatura.png`, assinaturaRaw)
+        ]);
+
+        const updates = {};
+        for (const it of carrinhoDispensacao) {
+          const e = estoque.find(x => x.id === it.id);
+          if (e) {
+            e.qtd -= it.qtd;
+            const kEst = fbKeys.estoque[e.id] || chaveSeguraFirebase(e.id);
+            fbKeys.estoque[e.id] = kEst;
+            updates['bavgru/estoque/' + kEst] = e;
+          }
+        }
+
+        const reg = {
+          id: regId,
+          criadoEm: agora,
+          tipo: 'Dispensação EPI (NR-06)',
+          dataHora: new Date(agora).toLocaleString('pt-BR'),
+          colaborador: colab.nome,
+          matricula: colab.matricula,
+          funcao: colab.funcao,
+          liberadoPor: liberador,
+          equipamento: carrinhoDispensacao.map(i => `${i.nome} (${i.qtd}x)`).join('; '),
+          ca: carrinhoDispensacao.map(i => i.ca).join(', '),
+          quantidade: carrinhoDispensacao.reduce((a, b) => a + b.qtd, 0),
+          itens: [...carrinhoDispensacao],
+          motivo: document.getElementById('disp-motivo').value,
+          termoVersao: TERMO_VERSAO_ATUAL,
+          status: 'ENTREGUE',
+          foto: fotoUrl,
+          assinatura: assinaturaUrl,
+          hash: 'VIBRA-NR06-' + agora
+        };
+
+        auditoria.unshift(reg);
+        fbKeys.auditoria[reg.id] = reg.id;
+        updates['bavgru/auditoria/' + reg.id] = reg;
+
+        carrinhoDispensacao = [];
+        renderCarrinhoDispensacao();
+        limparAssinatura('canvas-disp');
+        removerFoto('disp');
+
+        const res = await gravarAlteracoesNuvem(updates);
+        if (!res.ok) {
+          alert(`⚠️ Ficha salva localmente neste aparelho, mas houve falha ao enviar para o Firebase:\n${res.motivo}`);
+        }
+        abrirComprovante(reg.id);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '✅ Confirmar Entrega e Gerar Ficha NR-06'; }
       }
-
-      const assinaturaData = canvas.dataset.assinado === "true" ? canvas.toDataURL('image/png') : "";
-      const fotoSalva = fotosCapturadas.disp || "";
-
-      const reg = {
-        id: 'NR06-' + Date.now(),
-        tipo: 'Dispensação EPI (NR-06)',
-        dataHora: new Date().toLocaleString('pt-BR'),
-        colaborador: colab.nome,
-        matricula: colab.matricula,
-        funcao: colab.funcao,
-        liberadoPor: liberador,
-        equipamento: carrinhoDispensacao.map(i => `${i.nome} (${i.qtd}x)`).join('; '),
-        ca: carrinhoDispensacao.map(i => i.ca).join(', '),
-        quantidade: carrinhoDispensacao.reduce((a, b) => a + b.qtd, 0),
-        itens: [...carrinhoDispensacao],
-        motivo: document.getElementById('disp-motivo').value,
-        termoLegal: TERMO_LEGAL_NR06_VIBRA_HTML,
-        status: 'ENTREGUE',
-        foto: fotoSalva,
-        assinatura: assinaturaData,
-        hash: 'VIBRA-NR06-' + Date.now()
-      };
-
-      auditoria.unshift(reg);
-      carrinhoDispensacao = [];
-      renderCarrinhoDispensacao();
-      limparAssinatura('canvas-disp');
-      removerFoto('disp');
-      salvarBancoLocal();
-      abrirComprovante(reg.id);
     }
 
     // --- 9. INSPEÇÃO DE CINTO (ANEXO C) ---
@@ -2923,10 +3355,11 @@
         return;
       }
 
+      const atual = select.value;
       select.innerHTML = `
-        <option value="" ${!busca ? 'selected' : ''}>-- Selecione ou pesquise o colaborador executante --</option>
+        <option value="" ${!busca && !atual ? 'selected' : ''}>-- Selecione ou pesquise o colaborador executante --</option>
         ${lista.map(c => `
-          <option value="${c.id}">
+          <option value="${c.id}" ${c.id === atual ? 'selected' : ''}>
             ${c.nome} (${c.matricula}) - ${c.funcao}
           </option>
         `).join('')}
@@ -2937,13 +3370,10 @@
 
     function limparBuscaInspecao() {
       const inp = document.getElementById('insp-busca-colaborador');
-      if (inp) {
-        inp.value = '';
-        filtrarColaboradoresInspecao();
-      }
+      if (inp) { inp.value = ''; filtrarColaboradoresInspecao(); }
     }
 
-    function salvarInspecao() {
+    async function salvarInspecao() {
       const colab = colaboradores.find(c => c.id === document.getElementById('insp-colaborador').value);
       const canvas = document.getElementById('canvas-insp');
       if (!colab) return alert('Selecione o colaborador executante.');
@@ -2951,37 +3381,60 @@
         return alert('Assinatura digital ou foto da inspeção é obrigatória.');
       }
 
-      let reprovado = false;
-      const respostas = PERGUNTAS_ANEXO_C.map(p => {
-        const checked = document.querySelector(`input[name="${p.id}"]:checked`);
-        const val = checked ? checked.value : 'Conforme';
-        if (val === 'Não Conforme') reprovado = true;
-        return { pergunta: p.texto, resposta: val };
-      });
+      const btn = document.getElementById('btn-salvar-inspecao');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Salvando inspeção na nuvem...'; }
 
-      const reg = {
-        id: 'ANEXOC-' + Date.now(),
-        tipo: 'Inspeção Cinto (Anexo C)',
-        dataHora: new Date().toLocaleString('pt-BR'),
-        dataReferencia: document.getElementById('insp-data').value,
-        colaborador: colab.nome,
-        matricula: colab.matricula,
-        funcao: colab.funcao,
-        equipamento: 'Cinto Paraquedista / Trava-Quedas',
-        ca: document.getElementById('insp-ca').value || '35191',
-        quantidade: 1,
-        status: reprovado ? 'INTERDITADO / SUBSTITUIR' : 'APROVADO PARA USO',
-        respostasChecklist: respostas,
-        foto: fotosCapturadas.insp || "",
-        assinatura: canvas.dataset.assinado === "true" ? canvas.toDataURL('image/png') : "",
-        hash: 'ANEXOC-' + Date.now()
-      };
+      try {
+        let reprovado = false;
+        const respostas = PERGUNTAS_ANEXO_C.map(p => {
+          const checked = document.querySelector(`input[name="${p.id}"]:checked`);
+          const val = checked ? checked.value : 'Conforme';
+          if (val === 'Não Conforme') reprovado = true;
+          return { pergunta: p.texto, resposta: val };
+        });
 
-      auditoria.unshift(reg);
-      limparAssinatura('canvas-insp');
-      removerFoto('insp');
-      salvarBancoLocal();
-      abrirComprovante(reg.id);
+        const agora = Date.now();
+        const regId = 'ANEXOC-' + agora;
+        const assinaturaRaw = canvas.dataset.assinado === "true" ? canvas.toDataURL('image/png') : "";
+        const fotoRaw = fotosCapturadas.insp || "";
+
+        const [fotoUrl, assinaturaUrl] = await Promise.all([
+          uploadDataUrlParaStorage(`bavgru/auditoria/${regId}/foto.jpg`, fotoRaw),
+          uploadDataUrlParaStorage(`bavgru/auditoria/${regId}/assinatura.png`, assinaturaRaw)
+        ]);
+
+        const reg = {
+          id: regId,
+          criadoEm: agora,
+          tipo: 'Inspeção Cinto (Anexo C)',
+          dataHora: new Date(agora).toLocaleString('pt-BR'),
+          dataReferencia: document.getElementById('insp-data').value,
+          colaborador: colab.nome,
+          matricula: colab.matricula,
+          funcao: colab.funcao,
+          equipamento: 'Cinto Paraquedista / Trava-Quedas',
+          ca: document.getElementById('insp-ca').value || '35191',
+          quantidade: 1,
+          status: reprovado ? 'INTERDITADO / SUBSTITUIR' : 'APROVADO PARA USO',
+          respostasChecklist: respostas,
+          foto: fotoUrl,
+          assinatura: assinaturaUrl,
+          hash: 'ANEXOC-' + agora
+        };
+
+        auditoria.unshift(reg);
+        fbKeys.auditoria[reg.id] = reg.id;
+        limparAssinatura('canvas-insp');
+        removerFoto('insp');
+
+        const res = await gravarAlteracoesNuvem({ ['bavgru/auditoria/' + reg.id]: reg });
+        if (!res.ok) {
+          alert(`⚠️ Inspeção salva localmente, mas houve falha ao enviar para o Firebase:\n${res.motivo}`);
+        }
+        abrirComprovante(reg.id);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🛡️ Registrar Inspeção Anexo C'; }
+      }
     }
 
     function importarInspecoesSharePoint(event) {
@@ -2989,7 +3442,7 @@
       if (!file) return;
 
       const reader = new FileReader();
-      reader.onload = function(e) {
+      reader.onload = async function(e) {
         try {
           const data = new Uint8Array(e.target.result);
           const workbook = XLSX.read(data, { type: 'array' });
@@ -3002,7 +3455,9 @@
           }
 
           let contadorSucesso = 0;
-          jsonRows.forEach(row => {
+          const updates = {};
+          const baseTs = Date.now();
+          jsonRows.forEach((row, idx) => {
             const colabNome = row['Colaborador'] || row['Nome'] || row['COLABORADOR'] || row['NOME'] || row['Funcionário'] || '';
             const mat = row['Matricula'] || row['Matrícula'] || row['MATRICULA'] || row['MATRÍCULA'] || '';
             const dataInsp = row['Data'] || row['Data_Inspecao'] || row['Data_Inspeção'] || row['DATA'] || new Date().toLocaleDateString('pt-BR');
@@ -3010,8 +3465,10 @@
             const caCinto = row['CA'] || row['C.A.'] || row['CA_Cinto'] || '35191';
 
             if (colabNome || mat) {
+              const regId = 'ANEXOC-SP-' + baseTs + '-' + idx + '-' + Math.floor(Math.random() * 1000);
               const reg = {
-                id: 'ANEXOC-SP-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
+                id: regId,
+                criadoEm: baseTs + idx,
                 tipo: 'Inspeção Cinto (Anexo C - SharePoint)',
                 dataHora: String(dataInsp).includes('/') ? String(dataInsp) : new Date().toLocaleString('pt-BR'),
                 dataReferencia: new Date().toISOString().slice(0, 7),
@@ -3025,15 +3482,19 @@
                 respostasChecklist: [],
                 foto: '',
                 assinatura: '',
-                hash: 'SHAREPOINT-ANEXOC-' + Date.now()
+                hash: 'SHAREPOINT-ANEXOC-' + baseTs
               };
               auditoria.unshift(reg);
+              fbKeys.auditoria[reg.id] = reg.id;
+              updates['bavgru/auditoria/' + reg.id] = reg;
               contadorSucesso++;
             }
           });
 
-          salvarBancoLocal();
-          alert(`✅ Importação do SharePoint Concluída!\n\nForam importadas ${contadorSucesso} inspeções de Cinto Trava-Quedas para o arquivo digital de auditoria da BAVGRU.`);
+          const res = await gravarAlteracoesNuvem(updates);
+          alert(res.ok
+            ? `✅ Importação do SharePoint Concluída!\n\nForam importadas ${contadorSucesso} inspeções para o arquivo digital.`
+            : `⚠️ Importadas ${contadorSucesso} inspeções localmente, mas falhou o envio para nuvem: ${res.motivo}`);
           event.target.value = '';
         } catch (err) {
           alert('Erro ao importar planilha do SharePoint: ' + err.message);
@@ -3049,17 +3510,19 @@
     }
 
     // --- 10. EFETIVO: GESTÃO DE ATIVOS / DESLIGADOS ---
-    function alternarStatusAtivoColab(colabId) {
+    async function alternarStatusAtivoColab(colabId) {
       const c = colaboradores.find(x => x.id === colabId);
       if (!c) return;
       const novoStatus = !(c.ativo !== false);
       const msg = novoStatus
         ? `Reativar o colaborador ${c.nome} no efetivo operacional da BAVGRU?`
-        : `Deseja marcar o colaborador ${c.nome} (Matrícula: ${c.matricula}) como DESLIGADO / INATIVO da unidade BAVGRU?\n\nEle não aparecerá nas pendências de inspeção nem nas novas dispensações.`;
+        : `Deseja marcar o colaborador ${c.nome} (Matrícula: ${c.matricula}) como DESLIGADO / INATIVO da unidade BAVGRU?`;
 
       if (!confirm(msg)) return;
       c.ativo = novoStatus;
-      salvarBancoLocal();
+      const k = fbKeys.colaboradores[c.id] || chaveSeguraFirebase(c.id);
+      fbKeys.colaboradores[c.id] = k;
+      await gravarAlteracoesNuvem({ ['bavgru/colaboradores/' + k]: c });
       alert(`Status do colaborador atualizado para: ${novoStatus ? 'ATIVO' : 'DESLIGADO / INATIVO'}`);
     }
 
@@ -3125,12 +3588,12 @@
           </td>
           <td class="p-2.5 text-center">
             ${c.ativo !== false
-              ? `<button onclick="alternarStatusAtivoColab('${c.id}')" class="bg-red-100 text-red-700 hover:bg-red-200 border border-red-300 px-2 py-1 rounded text-xs font-bold" title="Marcar como Desligado da BAVGRU">Inativar / Desligar</button>`
-              : `<button onclick="alternarStatusAtivoColab('${c.id}')" class="bg-green-100 text-green-700 hover:bg-green-200 border border-green-300 px-2 py-1 rounded text-xs font-bold" title="Reativar colaborador">Reativar</button>`
+              ? `<button onclick="alternarStatusAtivoColab('${c.id}')" class="bg-red-100 text-red-700 hover:bg-red-200 border border-red-300 px-2 py-1 rounded text-xs font-bold">Inativar / Desligar</button>`
+              : `<button onclick="alternarStatusAtivoColab('${c.id}')" class="bg-green-100 text-green-700 hover:bg-green-200 border border-green-300 px-2 py-1 rounded text-xs font-bold">Reativar</button>`
             }
           </td>
           <td class="p-2.5 text-right flex gap-1 justify-end">
-            <button onclick="abrirCadastroFacialColab('${c.id}')" class="${descritoresDoColaborador(c).length ? 'bg-blue-700 hover:bg-blue-800' : (c.fotoFacial ? 'bg-yellow-600 hover:bg-yellow-700' : 'bg-vibraDark hover:bg-green-900')} text-white px-2 py-1 rounded text-xs font-bold shadow flex items-center gap-1 whitespace-nowrap" title="Carregar foto / cadastrar biometria facial">
+            <button onclick="abrirCadastroFacialColab('${c.id}')" class="${descritoresDoColaborador(c).length ? 'bg-blue-700 hover:bg-blue-800' : (c.fotoFacial ? 'bg-yellow-600 hover:bg-yellow-700' : 'bg-vibraDark hover:bg-green-900')} text-white px-2 py-1 rounded text-xs font-bold shadow flex items-center gap-1 whitespace-nowrap">
               ${descritoresDoColaborador(c).length ? `🧬 Facial OK (${descritoresDoColaborador(c).length})` : (c.fotoFacial ? '⚠️ Sem biometria' : '📸 Carregar Foto')}
             </button>
             <button onclick="gerarFichaUnicaColaborador('${c.matricula}')" class="bg-vibraGreen hover:bg-green-700 text-white px-2.5 py-1 rounded text-xs font-bold shadow">📄 Ficha Única</button>
@@ -3174,9 +3637,18 @@
     }
 
     function exportarPendenciasCSV() {
+      const mes = document.getElementById('pendencias-mes-ano').value || new Date().toISOString().slice(0, 7);
+      const inspecionadosSet = new Set();
+      auditoria.forEach(r => {
+        if ((r.tipo || '').includes('Inspeção Cinto') && (r.dataReferencia || '').startsWith(mes)) {
+          inspecionadosSet.add(String(r.matricula));
+        }
+      });
+      const pendentes = colaboradores.filter(c => (c.ativo !== false) && !c.naoUtilizaCinto && !inspecionadosSet.has(String(c.matricula)));
+      const linhas = pendentes.map(c => `${c.matricula};${c.nome};${c.funcao}`);
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(new Blob(['\uFEFFMatricula;Nome;Funcao\n'], { type: 'text/csv' }));
-      a.download = 'Pendencias_Cinto_BAVGRU.csv';
+      a.href = URL.createObjectURL(new Blob(['\uFEFFMatricula;Nome;Funcao\n' + linhas.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      a.download = `Pendencias_Cinto_BAVGRU_${mes}.csv`;
       a.click();
     }
 
@@ -3192,12 +3664,14 @@
       }
     }
 
-    function alternarStatusCinto(colabId) {
+    async function alternarStatusCinto(colabId) {
       if (!adminAutenticado) return alert("🔒 Exclusivo para Administrador.");
       const c = colaboradores.find(x => x.id === colabId);
       if (c) {
         c.naoUtilizaCinto = !c.naoUtilizaCinto;
-        salvarBancoLocal();
+        const k = fbKeys.colaboradores[c.id] || chaveSeguraFirebase(c.id);
+        fbKeys.colaboradores[c.id] = k;
+        await gravarAlteracoesNuvem({ ['bavgru/colaboradores/' + k]: c });
       }
     }
 
@@ -3252,7 +3726,7 @@
           </td>
           <td class="p-2.5">${r.equipamento} ${r.ca ? `(CA ${r.ca})` : ''}</td>
           <td class="p-2.5 text-center">
-            ${r.foto ? `<button onclick="visualizarFotoModal('${r.foto}')" class="text-xs bg-blue-100 text-blue-800 hover:bg-blue-200 px-2 py-0.5 rounded font-bold">📸 Ver Foto</button>` : '<span class="text-gray-400 text-xs">-</span>'}
+            ${r.foto ? `<button onclick="visualizarFotoRegistro('${r.id}')" class="text-xs bg-blue-100 text-blue-800 hover:bg-blue-200 px-2 py-0.5 rounded font-bold">📸 Ver Foto</button>` : '<span class="text-gray-400 text-xs">-</span>'}
           </td>
           <td class="p-2.5 font-bold text-xs">${r.status}</td>
           <td class="p-2.5 text-right flex gap-1 justify-end">
@@ -3295,7 +3769,7 @@
           <div class="border p-2 rounded text-center bg-gray-50 flex flex-col justify-between">
             <p class="text-xs font-bold text-gray-700 mb-1">📸 Registro Fotográfico do EPI / Entrega</p>
             ${r.foto ? `
-              <img src="${r.foto}" class="max-h-48 mx-auto rounded border object-contain shadow-sm cursor-pointer" onclick="visualizarFotoModal('${r.foto}')" alt="Foto do EPI" />
+              <img src="${r.foto}" class="max-h-48 mx-auto rounded border object-contain shadow-sm cursor-pointer" onclick="visualizarFotoRegistro('${r.id}')" alt="Foto do EPI" />
             ` : `<div class="h-32 flex items-center justify-center text-gray-400 italic text-xs">Sem foto anexada</div>`}
           </div>
           <div class="border p-2 rounded text-center bg-gray-50 flex flex-col justify-between">
@@ -3361,7 +3835,7 @@
                   ${e.liberadoPor ? `<div class="text-gray-500">Liberação: <strong>${e.liberadoPor}</strong></div>` : ''}
                 </td>
                 <td class="p-1.5 border-r text-center">
-                  ${e.foto ? `<img src="${e.foto}" class="h-9 w-9 object-cover rounded mx-auto border cursor-pointer" onclick="visualizarFotoModal('${e.foto}')" title="Ver foto ampliada" />` : '-'}
+                  ${e.foto ? `<img src="${e.foto}" class="h-9 w-9 object-cover rounded mx-auto border cursor-pointer" onclick="visualizarFotoRegistro('${e.id}')" title="Ver foto ampliada" />` : '-'}
                 </td>
                 <td class="p-1.5 text-center">
                   ${e.assinatura ? `<img src="${e.assinatura}" class="h-8 mx-auto object-contain" />` : 'Assinado digitalmente'}
@@ -3386,22 +3860,36 @@
       m.classList.remove('flex');
     }
 
-    function excluirRegistro(id) {
+    async function excluirRegistro(id) {
       if (prompt("🔒 Senha Admin:") !== senhaAdmin) return alert("❌ Senha incorreta.");
       const idx = auditoria.findIndex(r => r.id === id);
       if (idx === -1) return;
       const just = prompt("Motivo da exclusão:");
       if (!just) return;
-      logExclusoes.unshift({
+
+      const logId = 'LOG-' + Date.now();
+      const logEntry = {
+        id: logId,
         dataHoraExclusao: new Date().toLocaleString('pt-BR'),
         idOriginal: id,
         colaboradorAfetado: auditoria[idx].colaborador,
         itemAfetado: auditoria[idx].equipamento,
         responsavelExclusao: 'Admin',
         justificativa: just
-      });
+      };
+
+      logExclusoes.unshift(logEntry);
       auditoria.splice(idx, 1);
-      salvarBancoLocal();
+
+      const updates = {};
+      const kAud = fbKeys.auditoria[id] || chaveSeguraFirebase(id);
+      updates['bavgru/auditoria/' + kAud] = null;
+      if (kAud !== chaveSeguraFirebase(id)) updates['bavgru/auditoria/' + chaveSeguraFirebase(id)] = null;
+      delete fbKeys.auditoria[id];
+      fbKeys.logExclusoes[logId] = logId;
+      updates['bavgru/logExclusoes/' + logId] = logEntry;
+
+      await gravarAlteracoesNuvem(updates);
     }
 
     function renderLogExclusoes() {
@@ -3461,6 +3949,7 @@
       document.getElementById('admin-login-box')?.classList.toggle('hidden', adminAutenticado);
       document.getElementById('admin-content-box')?.classList.toggle('hidden', !adminAutenticado);
       if (adminAutenticado) {
+        atualizarStatusUINuvem();
         renderLogExclusoes();
         renderToxicologico();
         renderRelatorioDispensacao();
@@ -3591,15 +4080,8 @@
 
       const headers = ['ID_Protocolo', 'Data_Hora', 'Colaborador', 'Matricula', 'Funcao', 'Equipamento', 'CA', 'Origem', 'Status'];
       const linhas = inspecoes.map(r => [
-        r.id,
-        r.dataHora,
-        r.colaborador,
-        r.matricula,
-        r.funcao || '',
-        r.equipamento,
-        r.ca || '35191',
-        (r.tipo || '').includes('SharePoint') ? 'SharePoint' : 'App BAVGRU',
-        r.status
+        r.id, r.dataHora, r.colaborador, r.matricula, r.funcao || '', r.equipamento, r.ca || '35191',
+        (r.tipo || '').includes('SharePoint') ? 'SharePoint' : 'App BAVGRU', r.status
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
 
       const a = document.createElement('a');
@@ -3641,9 +4123,7 @@
           options: {
             responsive: true,
             maintainAspectRatio: false,
-            plugins: {
-              legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } }
-            }
+            plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10 } } } }
           }
         });
       }
@@ -3661,10 +4141,7 @@
         }
       });
 
-      const topEpis = Object.entries(epiCount)
-        .sort((a, b) => b[1] - a[1])
-        .slice(0, 5);
-
+      const topEpis = Object.entries(epiCount).sort((a, b) => b[1] - a[1]).slice(0, 5);
       const labelsEpi = topEpis.map(e => e[0].length > 22 ? e[0].substring(0, 22) + '...' : e[0]);
       const dataEpi = topEpis.map(e => e[1]);
 
@@ -3675,24 +4152,14 @@
           type: 'bar',
           data: {
             labels: labelsEpi.length ? labelsEpi : ['Nenhum EPI'],
-            datasets: [{
-              label: 'Qtd Entregue',
-              data: dataEpi.length ? dataEpi : [0],
-              backgroundColor: '#00582C',
-              borderRadius: 6
-            }]
+            datasets: [{ label: 'Qtd Entregue', data: dataEpi.length ? dataEpi : [0], backgroundColor: '#00582C', borderRadius: 6 }]
           },
           options: {
             responsive: true,
             maintainAspectRatio: false,
             indexAxis: 'y',
-            plugins: {
-              legend: { display: false }
-            },
-            scales: {
-              x: { ticks: { precision: 0, font: { size: 10 } } },
-              y: { ticks: { font: { size: 10 } } }
-            }
+            plugins: { legend: { display: false } },
+            scales: { x: { ticks: { precision: 0, font: { size: 10 } } }, y: { ticks: { font: { size: 10 } } } }
           }
         });
       }
@@ -3820,17 +4287,8 @@
 
       const headers = ['ID_Protocolo', 'Data_Hora', 'Colaborador', 'Matricula', 'Funcao', 'Equipamento', 'CA', 'Quantidade', 'Motivo', 'Liberado_Por', 'Status'];
       const linhas = entregas.map(r => [
-        r.id,
-        r.dataHora,
-        r.colaborador,
-        r.matricula,
-        r.funcao || '',
-        r.equipamento,
-        r.ca || '',
-        r.quantidade || 1,
-        r.motivo || '',
-        r.liberadoPor || '',
-        r.status
+        r.id, r.dataHora, r.colaborador, r.matricula, r.funcao || '', r.equipamento,
+        r.ca || '', r.quantidade || 1, r.motivo || '', r.liberadoPor || '', r.status
       ].map(v => `"${String(v).replace(/"/g, '""')}"`).join(';'));
 
       const a = document.createElement('a');
@@ -3843,7 +4301,7 @@
       const nova = document.getElementById('nova-senha-admin').value.trim();
       if (!nova || nova.length < 4) return alert('A nova senha deve ter no mínimo 4 caracteres.');
       senhaAdmin = nova;
-      salvarBancoLocal();
+      salvarCacheIndexedDB();
       alert('✅ Senha alterada com sucesso!');
     }
 
@@ -3873,7 +4331,7 @@
       return { label: `✔ Válido (${diff}d)`, cor: 'bg-green-100 text-green-800 border border-green-300', codigo: 'valido' };
     }
 
-    function salvarExameToxicologico() {
+    async function salvarExameToxicologico() {
       const colabId = document.getElementById('tox-colaborador').value;
       const dataExame = document.getElementById('tox-data-exame').value;
       const dataValidade = document.getElementById('tox-data-validade').value;
@@ -3894,14 +4352,19 @@
       else examesToxicologicos.push(reg);
       document.getElementById('tox-data-exame').value = '';
       document.getElementById('tox-data-validade').value = '';
-      salvarBancoLocal();
+
+      const k = fbKeys.toxicologico[reg.id] || chaveSeguraFirebase(reg.id);
+      fbKeys.toxicologico[reg.id] = k;
+      await gravarAlteracoesNuvem({ ['bavgru/toxicologico/' + k]: reg });
       alert(`✅ Exame Toxicológico de ${colab.nome} salvo com sucesso!`);
     }
 
-    function removerExameToxicologico(id) {
+    async function removerExameToxicologico(id) {
       if (!confirm('Excluir este exame toxicológico?')) return;
       examesToxicologicos = examesToxicologicos.filter(x => x.id !== id);
-      salvarBancoLocal();
+      const k = fbKeys.toxicologico[id] || chaveSeguraFirebase(id);
+      delete fbKeys.toxicologico[id];
+      await gravarAlteracoesNuvem({ ['bavgru/toxicologico/' + k]: null });
     }
 
     function filtrarStatusTox(tipo) {
@@ -3974,89 +4437,89 @@
       link.click();
     }
 
-    function registrarEntrada() {
+    async function registrarEntrada() {
       const e = estoque.find(x => x.id === document.getElementById('entrada-epi').value);
       const q = parseInt(document.getElementById('entrada-qtd').value || '0', 10);
       if (e && q > 0) {
         e.qtd += q;
-        salvarBancoLocal();
+        const k = fbKeys.estoque[e.id] || chaveSeguraFirebase(e.id);
+        fbKeys.estoque[e.id] = k;
+        await gravarAlteracoesNuvem({ ['bavgru/estoque/' + k]: e });
         alert(`Entrada realizada! Novo saldo de ${e.nome}: ${e.qtd} un.`);
       }
     }
 
-    function alterarSaldoDiretoEpi() {
+    async function alterarSaldoDiretoEpi() {
       const epiId = document.getElementById('entrada-epi').value;
       const e = estoque.find(x => x.id === epiId);
       const q = parseInt(document.getElementById('entrada-qtd').value || '0', 10);
       if (!e) return alert('Selecione um EPI do estoque.');
       if (isNaN(q) || q < 0) return alert('Informe um valor de saldo válido (maior ou igual a zero).');
-      
+
       const saldoAnterior = e.qtd;
       e.qtd = q;
-      salvarBancoLocal();
+      const k = fbKeys.estoque[e.id] || chaveSeguraFirebase(e.id);
+      fbKeys.estoque[e.id] = k;
+      await gravarAlteracoesNuvem({ ['bavgru/estoque/' + k]: e });
       alert(`✅ Saldo do EPI "${e.nome}" (CA: ${e.ca}) ajustado de ${saldoAnterior} un. para ${e.qtd} un. com sucesso!`);
     }
 
     function excluirEpiSelecionado() {
-      const epiId = document.getElementById('entrada-epi').value;
-      excluirEpiPorId(epiId);
+      excluirEpiPorId(document.getElementById('entrada-epi').value);
     }
 
-    function excluirEpiPorId(id) {
+    async function excluirEpiPorId(id) {
       const idx = estoque.findIndex(x => x.id === id);
       if (idx === -1) return alert('Selecione um EPI para excluir.');
       const e = estoque[idx];
-      if (!confirm(`⚠️ Deseja realmente EXCLUIR o EPI do estoque?\n\nItem: ${e.nome}\nC.A.: ${e.ca}\nSaldo Atual: ${e.qtd} un.\n\nEsta ação removerá o item do inventário permanente da BAVGRU.`)) return;
+      if (!confirm(`⚠️ Deseja realmente EXCLUIR o EPI do estoque?\n\nItem: ${e.nome}\nC.A.: ${e.ca}\nSaldo Atual: ${e.qtd} un.`)) return;
 
       estoque.splice(idx, 1);
-      salvarBancoLocal();
+      const k = fbKeys.estoque[id] || chaveSeguraFirebase(id);
+      delete fbKeys.estoque[id];
+      await gravarAlteracoesNuvem({ ['bavgru/estoque/' + k]: null });
       alert(`🗑️ EPI "${e.nome}" (CA: ${e.ca}) excluído do estoque com sucesso!`);
     }
 
-    function editarEpiDireto(id) {
-      const e = estoque.find(x => x.id === id);
-      if (!e) return;
-      const novoVal = prompt(`✏️ Alterar saldo em estoque para "${e.nome}" (CA: ${e.ca}):`, e.qtd);
-      if (novoVal === null) return;
-      const q = parseInt(novoVal.trim(), 10);
-      if (isNaN(q) || q < 0) return alert('Informe um número válido.');
-      e.qtd = q;
-      salvarBancoLocal();
-      alert(`✅ Saldo de "${e.nome}" alterado para ${e.qtd} un.`);
-    }
-
-    function cadastrarNovoColaborador() {
+    async function cadastrarNovoColaborador() {
       const nome = document.getElementById('novo-colab-nome').value.trim();
       const mat = document.getElementById('novo-colab-matricula').value.trim();
       if (!nome || !mat) return alert('Preencha Nome e Matrícula.');
-      colaboradores.push({
+      const funcao = (document.getElementById('novo-colab-funcao').value.trim() || 'OPERADOR DE ABASTECIMENTO JR').toUpperCase();
+      const novo = {
         id: 'c_' + Date.now(),
+        ghe: obterGheOficialPgr(funcao, false),
         matricula: mat,
         nome: nome.toUpperCase(),
-        funcao: (document.getElementById('novo-colab-funcao').value.trim() || 'OPERADOR DE ABASTECIMENTO JR').toUpperCase(),
+        funcao,
         email: document.getElementById('novo-colab-email').value.trim(),
         naoUtilizaCinto: false,
         ativo: true
-      });
+      };
+      colaboradores.push(novo);
+      fbKeys.colaboradores[novo.id] = novo.id;
       document.getElementById('novo-colab-nome').value = '';
       document.getElementById('novo-colab-matricula').value = '';
-      salvarBancoLocal();
+      await gravarAlteracoesNuvem({ ['bavgru/colaboradores/' + novo.id]: novo });
       alert(`✅ Colaborador ${nome} cadastrado com sucesso!`);
     }
 
-    function cadastrarNovoEpi() {
+    async function cadastrarNovoEpi() {
       const nome = document.getElementById('novo-epi-nome').value.trim();
       if (!nome) return alert('Preencha o nome do novo EPI.');
-      estoque.push({
+      const novo = {
         id: 'e_' + Date.now(),
         nome,
         ca: document.getElementById('novo-epi-ca').value.trim() || 'S/CA',
+        validade: '2029-12-31',
         qtd: parseInt(document.getElementById('novo-epi-qtd').value || '10', 10),
         min: parseInt(document.getElementById('novo-epi-min').value || '5', 10)
-      });
+      };
+      estoque.push(novo);
+      fbKeys.estoque[novo.id] = novo.id;
       document.getElementById('novo-epi-nome').value = '';
       document.getElementById('novo-epi-ca').value = '';
-      salvarBancoLocal();
+      await gravarAlteracoesNuvem({ ['bavgru/estoque/' + novo.id]: novo });
       alert(`✅ EPI ${nome} criado no estoque!`);
     }
 
@@ -4120,25 +4583,17 @@
     }
 
     function forcarAtualizacaoEstoqueBrim() {
-      let modificado = false;
       estoque = estoque.map(e => {
         const nomeUpper = (e.nome || '').toUpperCase();
         if (nomeUpper.includes('BRIM COMUM') || nomeUpper.includes('CAMISA OPERACIONAL') || nomeUpper.includes('CALÇA OPERACIONAL') || nomeUpper.includes('CALCA OPERACIONAL')) {
-          if (e.ca !== 'S/C.A.') {
-            modificado = true;
-            return { ...e, ca: 'S/C.A.' };
-          }
+          if (e.ca !== 'S/C.A.') return { ...e, ca: 'S/C.A.' };
         }
         return e;
       });
-
-      if (modificado) {
-        salvarBancoLocal();
-      }
     }
 
     // --- 16. INICIALIZAÇÃO SEGURA ---
-    function initApp() {
+    async function initApp() {
       try {
         const hoje = new Date();
         const inspDataEl = document.getElementById('insp-data');
@@ -4146,11 +4601,13 @@
         const pendMesEl = document.getElementById('pendencias-mes-ano');
         if (pendMesEl) pendMesEl.value = hoje.toISOString().slice(0, 7);
 
+        await carregarCacheLocalInicial();
         forcarAtualizacaoEstoqueBrim();
         renderChecklistForm();
         configurarCanvasAssinatura('canvas-disp');
         configurarCanvasAssinatura('canvas-insp');
         atualizarTudo();
+        atualizarStatusUINuvem();
         iniciarSincronizacaoNuvem();
 
         window.addEventListener('resize', redimensionarCanvas);

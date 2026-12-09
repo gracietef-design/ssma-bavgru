@@ -309,6 +309,9 @@
           <p class="leading-relaxed pt-1 border-t border-green-200 text-gray-700">
             <strong>3. RESPONSABILIDADE E SANÇÕES LEGAIS (CLT, Art. 158 e Art. 462, § 1º):</strong> Declaro estar ciente de que a recusa injustificada em utilizar os EPIs fornecidos constitui ato faltoso passível de aplicação de medidas disciplinares (advertência, suspensão ou demissão por justa causa), conforme o parágrafo único do Art. 158 da CLT, e que o extravio ou danificação do EPI decorrente de mau uso comprovado ou dolo autoriza a Vibra Energia S.A. a efetuar o desconto do valor correspondente, conforme prevê o Artigo 462, § 1º da CLT.
           </p>
+          <p class="leading-relaxed pt-1 border-t border-green-200 text-gray-700">
+            <strong>4. PRIVACIDADE, AUTENTICAÇÃO FACIAL / FOTOGRÁFICA E GUARDA LEGAL OBRIGATÓRIA (LGPD — Lei nº 13.709/2018):</strong> Estou ciente e concordo que meus dados cadastrais, assinatura digital, registro fotográfico da entrega e imagem/leitura facial de autenticação são coletados e tratados pela <strong>Vibra Energia S.A.</strong> exclusivamente para comprovação de identidade, controle de entrega de EPIs e segurança operacional (SSMA), com base legal no <strong>cumprimento de obrigação legal e regulatória</strong> (Art. 7º, II e Art. 11, II, "a" da LGPD, c/c NR-06, CLT e eSocial) e no <strong>exercício regular de direitos em processo judicial, administrativo ou arbitral</strong> (Art. 7º, VI e Art. 11, II, "d" da LGPD). Fica expressamente cientificado que, nos termos do <strong>Art. 16, I e II da LGPD</strong>, as fichas de EPI, fotografias, assinaturas e evidências de autenticação facial permanecerão armazenadas pelo prazo legal mínimo trabalhista e previdenciário (mínimo de 6 anos, podendo estender-se a 20 anos conforme PPP/PGR), <strong>não sendo passíveis de eliminação ou exclusão a pedido do titular enquanto vigente a obrigação legal de guarda ou o prazo de defesa da empresa</strong>, vedado qualquer uso comercial ou alheio à Segurança do Trabalho.
+          </p>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
@@ -583,25 +586,34 @@
           <button onclick="sairAdmin()" class="bg-green-200 text-green-800 px-3 py-1 rounded-lg text-xs font-bold hover:bg-green-300">Sair ✕</button>
         </div>
 
-        <!-- 0. BACKUP, RETENÇÃO 6+ ANOS E SAÚDE DA NUVEM -->
+        <!-- 0. BACKUP MENSAL, RETENÇÃO 6+ ANOS E SAÚDE DA NUVEM (PLANO SPARK) -->
         <div class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-blue-700 space-y-3">
           <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 border-b pb-3">
             <div>
-              <h2 class="text-base font-bold text-blue-900">🛡️ Segurança, Retenção 6+ Anos & Backup na Nuvem</h2>
-              <p class="text-xs text-gray-600">Gravação individual por protocolo (sem sobrescrita), fotos no Firebase Storage e cache em IndexedDB.</p>
+              <h2 class="text-base font-bold text-blue-900">🛡️ Backup Mensal, Retenção 6+ Anos & Saúde da Nuvem</h2>
+              <p class="text-xs text-gray-600">Gravação individual por protocolo (sem sobrescrita), cache em IndexedDB e arquivos mensais para guarda externa.</p>
             </div>
-            <span id="admin-nuvem-diagnostico" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-100 border">Verificando...</span>
+            <div class="flex flex-wrap gap-1.5 items-center">
+              <span id="admin-uso-estimado" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-blue-50 text-blue-900 border border-blue-200">Uso: calculando...</span>
+              <span id="admin-nuvem-diagnostico" class="text-xs font-bold px-2.5 py-1 rounded-lg bg-gray-100 border">Verificando...</span>
+            </div>
           </div>
+
+          <div id="admin-ultimo-backup-info" class="text-xs p-2.5 rounded-lg border bg-yellow-50 border-yellow-300 text-yellow-900 font-semibold">
+            ⏳ Verificando histórico de backup mensal...
+          </div>
+
           <div class="flex flex-wrap gap-2">
-            <button type="button" onclick="exportarBackupCompletoJSON()" class="bg-vibraGreen hover:bg-green-700 text-white px-3 py-2 rounded-lg text-xs font-bold shadow">📦 Exportar Backup Completo (.json)</button>
+            <button type="button" onclick="exportarBackupCompletoJSON()" class="bg-vibraGreen hover:bg-green-700 text-white px-3.5 py-2 rounded-lg text-xs font-extrabold shadow">📦 Baixar Backup Mensal Completo (.json)</button>
+            <button type="button" onclick="exportarBackupMensalExcel()" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-2 rounded-lg text-xs font-extrabold shadow" style="background-color:#047857;">📊 Baixar Planilha Mensal Geral (.xlsx)</button>
             <label class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-2 rounded-lg text-xs font-bold shadow cursor-pointer">
               ♻️ Restaurar Backup (.json)
               <input type="file" id="arquivo-restaurar-backup" accept=".json" onchange="restaurarBackupCompletoJSON(event)" class="hidden" />
             </label>
-            <button type="button" onclick="migrarDadosAntigosParaStorage()" class="bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-2 rounded-lg text-xs font-bold shadow">☁️ Migrar Fotos Antigas para Storage</button>
+            <button type="button" onclick="migrarDadosAntigosParaStorage()" class="bg-yellow-600 hover:bg-yellow-700 text-white px-3 py-2 rounded-lg text-xs font-bold shadow" title="Requer Firebase Storage ativo (plano Blaze)">☁️ Migrar Fotos p/ Storage</button>
             <button type="button" onclick="sincronizarFilaPendente()" class="bg-gray-800 hover:bg-gray-900 text-white px-3 py-2 rounded-lg text-xs font-bold shadow">🔄 Sincronizar Fila Offline (<span id="admin-fila-count">0</span>)</button>
           </div>
-          <p id="admin-backup-status" class="text-xs text-gray-500">Recomendação NR-06: baixe o Backup Completo mensalmente e guarde no SharePoint/OneDrive para cópia redundante de 6+ anos.</p>
+          <p id="admin-backup-status" class="text-xs text-gray-500">Plano gratuito Spark (limite 1 GB): baixe o <b>Backup Mensal Completo (.json)</b> e a <b>Planilha (.xlsx)</b> todo mês e guarde no SharePoint/OneDrive para cópia redundante de 6+ anos.</p>
         </div>
 
         <!-- 1. CONTROLE DE EXAMES TOXICOLÓGICOS -->
@@ -1017,7 +1029,7 @@
         </div>
 
         <p class="text-xs text-gray-500 leading-snug">
-          🔒 Processamento 100% no aparelho: nenhuma imagem ou biometria é enviada para fora do dispositivo.
+          🔒 Processamento 100% no aparelho. Uso exclusivo para autenticação de entrega NR-06 e guarda obrigatória trabalhista/previdenciária (LGPD Art. 7º II/VI, Art. 11 II "a"/"d" e Art. 16 I — sem exclusão durante o prazo legal de retenção).
         </p>
       </div>
 
@@ -1067,8 +1079,10 @@
         </div>
 
         <p class="text-xs text-gray-500 leading-snug">
-          A foto precisa ser nítida, frontal, com o rosto bem iluminado e sem óculos escuros.
-          São aceitas até 3 fotos por colaborador (melhora a precisão).
+          A foto precisa ser nítida, frontal, com o rosto bem iluminado e sem óculos escuros (até 3 fotos por colaborador).
+        </p>
+        <p class="text-xs p-2 rounded-lg bg-green-50 border border-green-200 text-gray-700 leading-snug">
+          ⚖️ <b>LGPD (Lei nº 13.709/2018, Art. 11, II, "a"/"d" e Art. 16, I):</b> A biometria facial destina-se exclusivamente à autenticação de identidade nas fichas de EPI (NR-06) e permanecerá vinculada aos registros obrigatórios pelo prazo legal trabalhista (mín. 6 anos), não sendo passível de exclusão enquanto vigente a obrigação legal.
         </p>
       </div>
 
@@ -1119,11 +1133,11 @@
 
   <script>
     // --- TERMO OFICIAL NR-06 E PADRÃO CORPORATIVO VIBRA ENERGIA ---
-    const TERMO_VERSAO_ATUAL = 'NR06-VIBRA-2026-v1';
+    const TERMO_VERSAO_ATUAL = 'NR06-LGPD-VIBRA-2026-v2';
     const TERMO_LEGAL_NR06_VIBRA_HTML = `
       <div class="p-3 bg-green-50 border border-green-300 rounded text-xs space-y-2 mt-3 text-gray-800">
         <p class="font-bold text-vibraDark uppercase tracking-wide flex items-center gap-1.5 border-b border-green-200 pb-1">
-          <span>⚖️</span> Termo de Responsabilidade, Guarda e Recebimento de EPI (NR-06 & Padrão Corporativo Vibra Energia S.A.)
+          <span>⚖️</span> Termo de Responsabilidade, Guarda, Recebimento de EPI & Privacidade LGPD (NR-06 & Padrão Corporativo Vibra Energia S.A.)
         </p>
         <p class="leading-relaxed">
           <strong>1. DECLARAÇÃO DE RECEBIMENTO (NR-06, Item 6.5.1 e Art. 158 da CLT):</strong> Declaro para os devidos fins de direito e em conformidade com o Artigo 158 da CLT e a Norma Regulamentadora NR-06 do Ministério do Trabalho e Emprego (Portaria MTP nº 2.776/2022), que recebi gratuitamente da <strong>VIBRA ENERGIA S.A. - Base de Aviação de Guarulhos (BAVGRU)</strong> os Equipamentos de Proteção Individual (EPIs) constantes desta ficha, novos, higienizados, em perfeito estado de conservação e funcionamento, contendo o respectivo Certificado de Aprovação (C.A.) válido, adequados aos riscos das minhas atividades operacionais, tendo recebido orientação e treinamento sobre o uso adequado, guarda e conservação.
@@ -1139,6 +1153,9 @@
         </div>
         <p class="leading-relaxed pt-1 border-t border-green-200 text-gray-700">
           <strong>3. RESPONSABILIDADE E SANÇÕES LEGAIS (CLT, Art. 158 e Art. 462, § 1º):</strong> Declaro estar ciente de que a recusa injustificada em utilizar os EPIs fornecidos constitui ato faltoso passível de aplicação de medidas disciplinares (advertência, suspensão ou demissão por justa causa), conforme o parágrafo único do Art. 158 da CLT, e que o extravio ou danificação do EPI decorrente de mau uso comprovado ou dolo autoriza a Vibra Energia S.A. a efetuar o desconto do valor correspondente, conforme prevê o Artigo 462, § 1º da CLT.
+        </p>
+        <p class="leading-relaxed pt-1 border-t border-green-200 text-gray-700">
+          <strong>4. PRIVACIDADE, AUTENTICAÇÃO FACIAL / FOTOGRÁFICA E GUARDA LEGAL OBRIGATÓRIA (LGPD — Lei nº 13.709/2018):</strong> Estou ciente e concordo que meus dados cadastrais, assinatura digital, registro fotográfico da entrega e imagem/leitura facial de autenticação são coletados e tratados pela <strong>Vibra Energia S.A.</strong> exclusivamente para comprovação de identidade, controle de entrega de EPIs e segurança operacional (SSMA), com base legal no <strong>cumprimento de obrigação legal e regulatória</strong> (Art. 7º, II e Art. 11, II, "a" da LGPD, c/c NR-06, CLT e eSocial) e no <strong>exercício regular de direitos em processo judicial, administrativo ou arbitral</strong> (Art. 7º, VI e Art. 11, II, "d" da LGPD). Fica expressamente cientificado que, nos termos do <strong>Art. 16, I e II da LGPD</strong>, as fichas de EPI, fotografias, assinaturas e evidências de autenticação facial permanecerão armazenadas pelo prazo legal mínimo trabalhista e previdenciário (mínimo de 6 anos, podendo estender-se a 20 anos conforme PPP/PGR), <strong>não sendo passíveis de eliminação ou exclusão a pedido do titular enquanto vigente a obrigação legal de guarda ou o prazo de defesa da empresa</strong>, vedado qualquer uso comercial ou alheio à Segurança do Trabalho.
         </p>
       </div>
     `;
@@ -1535,6 +1552,48 @@
       }
       const fc = document.getElementById('admin-fila-count');
       if (fc) fc.textContent = String(pendentesCount);
+
+      atualizarPainelBackupAdmin();
+    }
+
+    function registrarDataBackupMensal() {
+      try {
+        localStorage.setItem('bavgru_ultimo_backup_iso', new Date().toISOString());
+      } catch (e) {}
+      atualizarPainelBackupAdmin();
+    }
+
+    function atualizarPainelBackupAdmin() {
+      const usoEl = document.getElementById('admin-uso-estimado');
+      if (usoEl) {
+        try {
+          const bytes = new Blob([JSON.stringify({ auditoria, colaboradores, estoque, examesToxicologicos, logExclusoes })]).size;
+          const mb = (bytes / (1024 * 1024)).toFixed(2);
+          usoEl.textContent = `Uso estimado Spark: ${mb} MB / 1024 MB`;
+        } catch (e) {}
+      }
+
+      const infoEl = document.getElementById('admin-ultimo-backup-info');
+      if (!infoEl) return;
+      let ultimoIso = null;
+      try { ultimoIso = localStorage.getItem('bavgru_ultimo_backup_iso'); } catch (e) {}
+
+      if (!ultimoIso) {
+        infoEl.className = 'text-xs p-2.5 rounded-lg border bg-yellow-50 border-yellow-300 text-yellow-900 font-semibold';
+        infoEl.innerHTML = '⚠️ <b>Nenhum backup mensal baixado neste computador ainda.</b> Clique em <b>📦 Baixar Backup Mensal Completo (.json)</b> e guarde no SharePoint/OneDrive.';
+        return;
+      }
+
+      const dt = new Date(ultimoIso);
+      const dias = Math.floor((Date.now() - dt.getTime()) / 86400000);
+      const dataFmt = isNaN(dt.getTime()) ? ultimoIso : dt.toLocaleString('pt-BR');
+      if (dias >= 28) {
+        infoEl.className = 'text-xs p-2.5 rounded-lg border bg-yellow-50 border-yellow-300 text-yellow-900 font-semibold';
+        infoEl.innerHTML = `⚠️ Último backup baixado há <b>${dias} dias</b> (${dataFmt}). Hora de baixar o arquivo deste mês!`;
+      } else {
+        infoEl.className = 'text-xs p-2.5 rounded-lg border bg-green-50 border-green-300 text-green-900 font-semibold';
+        infoEl.innerHTML = `✅ Último backup mensal baixado neste navegador em <b>${dataFmt}</b> (${dias} dia(s) atrás).`;
+      }
     }
 
     // Grava apenas os caminhos modificados (nunca sobrescreve listas inteiras!)
@@ -1853,12 +1912,14 @@
       }
     }
 
-    // --- 5.1 BACKUP E MIGRAÇÃO PARA RETENÇÃO DE 6+ ANOS ---
+    // --- 5.1 BACKUP MENSAL, EXCEL E MIGRAÇÃO PARA RETENÇÃO DE 6+ ANOS ---
     function exportarBackupCompletoJSON() {
+      const agora = new Date();
       const payload = {
         sistema: 'SSMA BAVGRU - Vibra Energia',
-        versaoBackup: 2,
-        geradoEm: new Date().toISOString(),
+        versaoBackup: 3,
+        termoLgpdVersao: TERMO_VERSAO_ATUAL,
+        geradoEm: agora.toISOString(),
         totais: {
           auditoria: auditoria.length,
           colaboradores: colaboradores.length,
@@ -1877,8 +1938,102 @@
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = `Backup_SSMA_BAVGRU_${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `Backup_Mensal_SSMA_BAVGRU_${agora.toISOString().slice(0, 7)}.json`;
       a.click();
+      registrarDataBackupMensal();
+      const st = document.getElementById('admin-backup-status');
+      if (st) st.textContent = `✅ Backup completo (.json) com ${auditoria.length} registro(s) baixado em ${agora.toLocaleString('pt-BR')}.`;
+    }
+
+    function exportarBackupMensalExcel() {
+      if (typeof XLSX === 'undefined') {
+        return alert('❌ Biblioteca Excel não carregada (verifique a internet) ou utilize o botão "Baixar Backup Mensal Completo (.json)".');
+      }
+      const agora = new Date();
+      const wb = XLSX.utils.book_new();
+
+      const dispensacoes = auditoria
+        .filter(r => (r.tipo || '').includes('NR-06'))
+        .map(r => ({
+          Protocolo: r.id,
+          Data_Hora: r.dataHora,
+          Colaborador: r.colaborador,
+          Matricula: r.matricula,
+          Funcao: r.funcao || '',
+          Equipamentos: r.equipamento,
+          CA: r.ca || '',
+          Quantidade: r.quantidade || 1,
+          Motivo: r.motivo || '',
+          Liberado_Por: r.liberadoPor || '',
+          Status: r.status,
+          Versao_Termo_LGPD: r.termoVersao || TERMO_VERSAO_ATUAL,
+          Possui_Foto: r.foto ? 'SIM' : 'NAO',
+          Possui_Assinatura: r.assinatura ? 'SIM' : 'NAO'
+        }));
+
+      const inspecoes = auditoria
+        .filter(r => !(r.tipo || '').includes('NR-06'))
+        .map(r => ({
+          Protocolo: r.id,
+          Data_Hora: r.dataHora,
+          Mes_Referencia: r.dataReferencia || '',
+          Colaborador: r.colaborador,
+          Matricula: r.matricula,
+          Funcao: r.funcao || '',
+          Equipamento: r.equipamento,
+          CA: r.ca || '',
+          Status: r.status,
+          Possui_Foto: r.foto ? 'SIM' : 'NAO'
+        }));
+
+      const estRows = estoque.map(e => ({
+        ID: e.id,
+        Equipamento: e.nome,
+        CA: e.ca,
+        Saldo: e.qtd,
+        Minimo: e.min,
+        Validade: e.validade || ''
+      }));
+
+      const colabRows = colaboradores.map(c => ({
+        Matricula: c.matricula,
+        Nome: c.nome,
+        Funcao: c.funcao,
+        GHE: c.ghe || '',
+        Status: c.ativo !== false ? 'ATIVO' : 'DESLIGADO',
+        Isento_Cinto: c.naoUtilizaCinto ? 'SIM' : 'NAO',
+        Biometria_Facial: descritoresDoColaborador(c).length ? `SIM (${descritoresDoColaborador(c).length})` : 'NAO'
+      }));
+
+      const toxRows = examesToxicologicos.map(t => ({
+        Matricula: t.matricula,
+        Colaborador: t.nome,
+        Funcao: t.funcao,
+        Data_Exame: formatarDataBR(t.dataExame),
+        Data_Validade: formatarDataBR(t.dataValidade),
+        Status: obterStatusValidadeTox(t.dataValidade).label
+      }));
+
+      const logRows = logExclusoes.map(l => ({
+        Data_Exclusao: l.dataHoraExclusao,
+        Protocolo_Original: l.idOriginal,
+        Colaborador: l.colaboradorAfetado,
+        Item: l.itemAfetado,
+        Responsavel: l.responsavelExclusao,
+        Justificativa: l.justificativa
+      }));
+
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dispensacoes.length ? dispensacoes : [{ Info: 'Sem dispensações' }]), 'Dispensacoes_NR06');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inspecoes.length ? inspecoes : [{ Info: 'Sem inspeções' }]), 'Inspecoes_Cinto');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(estRows.length ? estRows : [{ Info: 'Sem estoque' }]), 'Estoque');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(colabRows.length ? colabRows : [{ Info: 'Sem efetivo' }]), 'Efetivo');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(toxRows.length ? toxRows : [{ Info: 'Sem exames' }]), 'Toxicologico');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows.length ? logRows : [{ Info: 'Sem exclusões' }]), 'Log_Exclusoes');
+
+      XLSX.writeFile(wb, `Relatorio_Mensal_SSMA_BAVGRU_${agora.toISOString().slice(0, 7)}.xlsx`);
+      registrarDataBackupMensal();
+      const st = document.getElementById('admin-backup-status');
+      if (st) st.textContent = `✅ Planilha mensal (.xlsx) gerada em ${agora.toLocaleString('pt-BR')}. Guarde também o Backup (.json) para preservar fotos e assinaturas.`;
     }
 
     function restaurarBackupCompletoJSON(event) {

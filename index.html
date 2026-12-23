@@ -777,18 +777,6 @@
             <div class="bg-indigo-50 border border-indigo-200 p-2 rounded-lg"><p class="text-xs font-bold uppercase text-indigo-800">Total Registros</p><p id="aso-kpi-total" class="text-xl font-extrabold text-indigo-700">0</p></div>
           </div>
 
-          <!-- BANNER AUTOMÁTICO DE DUPLICADOS DE ASO -->
-          <div id="aso-duplicados-banner" class="hidden p-3 rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-950 text-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
-            <div>
-              <p class="font-extrabold">🔁 <span id="aso-duplicados-texto">Nenhum registro duplicado detectado.</span></p>
-              <p class="text-[11px] text-amber-800">A exclusão mantém automaticamente o registro mais completo (priorizando anexos PDF/imagem e observações).</p>
-            </div>
-            <div class="flex flex-wrap gap-1.5 shrink-0">
-              <button type="button" onclick="verDuplicadosAso()" class="bg-amber-200 hover:bg-amber-300 text-amber-950 px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🔍 Ver Duplicados</button>
-              <button type="button" onclick="excluirDuplicadosAso()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-extrabold shadow">🗑️ Excluir Duplicados</button>
-            </div>
-          </div>
-
           <!-- FILTROS E VISÃO (VIGENTES vs HISTÓRICO) -->
           <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2">
             <input type="text" id="busca-aso" oninput="renderAsosUnidade()" placeholder="🔎 Buscar colaborador, matrícula, tipo ou observação..." class="w-full md:w-80 border rounded-lg px-3 py-1.5 text-xs bg-gray-50" />
@@ -800,8 +788,6 @@
               <button type="button" onclick="filtrarStatusAso('vencidos')" id="btn-aso-filtro-vencidos" class="px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-800">Vencidos</button>
               <button type="button" onclick="filtrarStatusAso('avencer')" id="btn-aso-filtro-avencer" class="px-2 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800">A Vencer</button>
               <button type="button" onclick="filtrarStatusAso('validos')" id="btn-aso-filtro-validos" class="px-2 py-1 text-xs font-bold rounded bg-green-100 text-green-800">Em Dia</button>
-              <button type="button" onclick="filtrarStatusAso('duplicados')" id="btn-aso-filtro-duplicados" class="px-2 py-1 text-xs font-bold rounded bg-amber-100 text-amber-900">🔁 Duplicados (<span id="aso-count-duplicados">0</span>)</button>
-              <button type="button" onclick="excluirDuplicadosAso()" class="px-2 py-1 text-xs font-bold rounded bg-red-600 hover:bg-red-700 text-white shadow" title="Identificar e excluir automaticamente registros de ASOs duplicados">🗑️ Limpar Duplicados</button>
             </div>
           </div>
 
@@ -5666,125 +5652,15 @@
       renderAsosUnidade();
     }
 
-    function chaveDuplicidadeAso(a) {
-      return `${normalizarTextoAso(a.nome)}|${a.dataAso || ''}|${normalizarTextoAso(a.tipo || 'Periódico')}`;
-    }
-
-    function pontuarRegistroAso(a) {
-      let score = 0;
-      if (a.arquivoUrl) score += 100;
-      if (a.arquivoLocalId) score += 50;
-      if (a.observacao) score += 10;
-      if (a.matricula) score += 5;
-      if (a.tsResponsavel) score += 3;
-      if (a.dataVencimento) score += 2;
-      if (a.origem === 'Manual') score += 1;
-      return score;
-    }
-
-    function detectarDuplicadosAso() {
-      const mapa = new Map();
-      asosUnidade.forEach(a => {
-        if (!a) return;
-        const ch = chaveDuplicidadeAso(a);
-        if (!mapa.has(ch)) mapa.set(ch, []);
-        mapa.get(ch).push(a);
-      });
-
-      const grupos = [];
-      const idsDuplicados = new Set();
-      const idsRemover = new Set();
-      const idsManter = new Set();
-
-      mapa.forEach(lista => {
-        if (lista.length <= 1) return;
-        const ordenados = [...lista].sort((a, b) => {
-          const diff = pontuarRegistroAso(b) - pontuarRegistroAso(a);
-          if (diff !== 0) return diff;
-          return (a.criadoEm || 0) - (b.criadoEm || 0);
-        });
-        const principal = ordenados[0];
-        const extras = ordenados.slice(1);
-        idsManter.add(principal.id);
-        lista.forEach(x => idsDuplicados.add(x.id));
-        extras.forEach(x => idsRemover.add(x.id));
-        grupos.push({ principal, extras, total: lista.length });
-      });
-
-      return { grupos, idsDuplicados, idsRemover, idsManter };
-    }
-
-    function atualizarBannerDuplicadosAso(infoDup) {
-      const info = infoDup || detectarDuplicadosAso();
-      const banner = document.getElementById('aso-duplicados-banner');
-      const txt = document.getElementById('aso-duplicados-texto');
-      const badgeCount = document.getElementById('aso-count-duplicados');
-      if (badgeCount) badgeCount.textContent = String(info.idsRemover.size);
-      if (!banner || !txt) return;
-      if (info.idsRemover.size > 0) {
-        txt.textContent = `${info.idsRemover.size} registro(s) duplicado(s) identificado(s) em ${info.grupos.length} grupo(s) (mesmo colaborador, tipo e data do ASO).`;
-        banner.classList.remove('hidden');
-      } else {
-        banner.classList.add('hidden');
-      }
-    }
-
-    function verDuplicadosAso() {
-      const info = detectarDuplicadosAso();
-      if (!info.idsRemover.size) {
-        return alert('✅ Nenhum registro de ASO duplicado foi encontrado!');
-      }
-      asoModoVisao = 'historico';
-      const bV = document.getElementById('btn-aso-visao-vigentes');
-      const bH = document.getElementById('btn-aso-visao-historico');
-      if (bV) bV.className = 'px-2.5 py-1 text-xs font-bold rounded bg-gray-200 text-gray-700';
-      if (bH) bH.className = 'px-2.5 py-1 text-xs font-extrabold rounded bg-indigo-700 text-white';
-      filtrarStatusAso('duplicados');
-    }
-
-    async function excluirDuplicadosAso() {
-      const info = detectarDuplicadosAso();
-      if (!info.idsRemover.size) {
-        return alert('✅ Nenhum registro de ASO duplicado encontrado para excluir.');
-      }
-
-      const amostra = info.grupos.slice(0, 8)
-        .map(g => `• ${g.principal.nome} | ${g.principal.tipo || 'Periódico'} | ${formatarDataBR(g.principal.dataAso)} (manter 1, excluir ${g.extras.length})`)
-        .join('\n');
-      const mais = info.grupos.length > 8 ? `\n... e mais ${info.grupos.length - 8} grupo(s).` : '';
-
-      if (!confirm(`Foram encontrados ${info.idsRemover.size} ASO(s) duplicado(s) em ${info.grupos.length} grupo(s):\n\n${amostra}${mais}\n\nO sistema manterá automaticamente o registro mais completo (priorizando anexos PDF/imagem e observações).\n\nDeseja excluir os duplicados agora?`)) {
-        return;
-      }
-
-      const updates = {};
-      info.idsRemover.forEach(id => {
-        const k = fbKeys.asos[id] || chaveSeguraFirebase(id);
-        delete fbKeys.asos[id];
-        updates['bavgru/asos/' + k] = null;
-      });
-      asosUnidade = asosUnidade.filter(a => !info.idsRemover.has(a.id));
-
-      const res = await gravarAlteracoesNuvem(updates);
-      if (filtroAsoStatus === 'duplicados') filtroAsoStatus = 'todos';
-      renderAsosUnidade();
-      executarRoboAlertasAso(false);
-      alert(res.ok
-        ? `✅ ${info.idsRemover.size} registro(s) duplicado(s) excluído(s) e sincronizado(s) com o Firebase!`
-        : `⚠️ ${info.idsRemover.size} duplicado(s) removido(s) localmente; pendente envio ao Firebase: ${res.motivo}`);
-    }
-
     function filtrarStatusAso(st) {
       filtroAsoStatus = st;
-      if (st === 'duplicados') asoModoVisao = 'historico';
-      ['todos', 'vencidos', 'avencer', 'validos', 'duplicados'].forEach(t => {
+      ['todos', 'vencidos', 'avencer', 'validos'].forEach(t => {
         const btn = document.getElementById('btn-aso-filtro-' + t);
         if (!btn) return;
         if (t === st) btn.className = 'px-2 py-1 text-xs font-extrabold rounded bg-gray-800 text-white';
         else if (t === 'vencidos') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-800';
         else if (t === 'avencer') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800';
         else if (t === 'validos') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-green-100 text-green-800';
-        else if (t === 'duplicados') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-amber-100 text-amber-900';
         else btn.className = 'px-2 py-1 text-xs font-bold rounded bg-gray-200 text-gray-700';
       });
       renderAsosUnidade();
@@ -5793,8 +5669,6 @@
     function renderAsosUnidade() {
       const tbody = document.getElementById('tabela-asos-unidade');
       const vigentes = obterAsosVigentesPorColaborador();
-      const infoDup = detectarDuplicadosAso();
-      atualizarBannerDuplicadosAso(infoDup);
 
       let validos = 0, avencer = 0, vencidos = 0;
       vigentes.forEach(a => {
@@ -5829,31 +5703,19 @@
       if (filtroAsoStatus === 'vencidos') base = base.filter(a => a.st.codigo === 'vencido');
       else if (filtroAsoStatus === 'avencer') base = base.filter(a => a.st.codigo === 'avencer');
       else if (filtroAsoStatus === 'validos') base = base.filter(a => a.st.codigo === 'valido');
-      else if (filtroAsoStatus === 'duplicados') base = base.filter(a => infoDup.idsDuplicados.has(a.id));
 
-      if (filtroAsoStatus === 'duplicados') {
-        base.sort((a, b) => chaveDuplicidadeAso(a).localeCompare(chaveDuplicidadeAso(b)));
-      } else {
-        base.sort((a, b) => (a.dataVencimento || '9999-99-99').localeCompare(b.dataVencimento || '9999-99-99'));
-      }
+      base.sort((a, b) => (a.dataVencimento || '9999-99-99').localeCompare(b.dataVencimento || '9999-99-99'));
 
       tbody.innerHTML = base.length ? base.map(a => {
         const inativo = (a.statusColab || 'ATIVO').toUpperCase().includes('INATIV');
-        const ehDupRemover = infoDup.idsRemover.has(a.id);
-        const ehDupManter = infoDup.idsManter.has(a.id);
-        const tagDup = ehDupRemover
-          ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-red-100 text-red-800 text-[10px] font-bold">🔁 Duplicado (excluir)</span>'
-          : (ehDupManter ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-green-100 text-green-800 text-[10px] font-bold">✔ Principal (manter)</span>' : '');
         const temArq = Boolean(a.arquivoUrl || a.arquivoLocalId);
         const arqTag = temArq
           ? `<button type="button" onclick="visualizarArquivoAso('${a.id}')" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 hover:bg-indigo-200 font-bold text-[11px]" title="${a.arquivoNome || 'Abrir ASO'}">${a.arquivoUrl ? '☁️ Abrir' : '💾 Abrir'}</button>`
           : '<span class="text-gray-300">—</span>';
         return `
-          <tr class="border-b hover:bg-gray-50 ${ehDupRemover ? 'bg-amber-50' : (inativo ? 'opacity-60 bg-gray-50' : '')}">
+          <tr class="border-b hover:bg-gray-50 ${inativo ? 'opacity-60 bg-gray-50' : ''}">
             <td class="p-2">
-              <div class="font-semibold text-gray-900">${a.nome} ${inativo ? '<span class="text-[10px] text-red-700 font-bold">(Inativo)</span>' : ''}${tagDup}</div>
-              ${a.matricula ? `<div class="text-[10px] text-gray-500 font-mono">Mat.: ${a.matricula}</div>` : ''}
-            </td>
+              <div class="font-semibold text-gray-900">${a.nome} ${inativo ? '<span class="text-[10px] text-red-700 font-bold">(Inativo)</span>' : ''}</div>
               ${a.matricula ? `<div class="text-[10px] text-gray-500 font-mono">Mat.: ${a.matricula}</div>` : ''}
             </td>
             <td class="p-2 text-center font-semibold">${a.tipo || 'Periódico'}</td>

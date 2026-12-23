@@ -186,7 +186,7 @@
         <h2 class="text-base md:text-lg font-bold text-vibraDark border-b pb-2 mb-4">🦺 Nova Dispensação de EPI com Assinatura & Foto (NR-06)</h2>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4">
-          <div class="bg-gray-50 p-3 rounded-xl border border-gray-200">
+          <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 min-w-0">
             <div class="flex justify-between items-center mb-1">
               <label class="block text-xs font-bold uppercase text-gray-700">👤 Pesquisar Colaborador (BAVGRU) *</label>
               <label class="text-xs text-gray-500 flex items-center gap-1 cursor-pointer">
@@ -216,17 +216,17 @@
 
             <select id="disp-colaborador" onchange="aoSelecionarColaboradorDispensacao()" class="w-full border rounded-lg p-2.5 text-sm bg-white font-semibold"></select>
 
-            <div id="disp-colab-card" class="mt-2 p-2.5 bg-green-50 border border-green-200 rounded-lg text-xs hidden flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+            <div id="disp-colab-card" class="mt-2 p-2.5 bg-green-50 border border-green-200 rounded-lg text-xs hidden flex flex-col gap-2">
               <div class="flex items-center gap-2 min-w-0">
                 <img id="disp-colab-foto" class="w-11 h-11 rounded-lg object-cover border-2 border-vibraGreen bg-white shadow shrink-0 hidden" alt="Foto do colaborador" />
                 <div class="min-w-0">
-                  <p id="disp-colab-info" class="font-bold text-vibraDark text-sm leading-tight"></p>
-                  <p id="disp-colab-cargo" class="text-gray-600 mt-0.5 leading-tight"></p>
+                  <p id="disp-colab-info" class="font-bold text-vibraDark text-sm leading-tight break-words"></p>
+                  <p id="disp-colab-cargo" class="text-gray-600 mt-0.5 leading-tight break-words"></p>
                 </div>
               </div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center justify-between gap-2">
                 <span id="disp-colab-status-badge" class="px-2 py-0.5 rounded-full text-xs font-bold"></span>
-                <button type="button" onclick="carregarKitEpiGhe()" class="bg-vibraGreen hover:bg-green-700 text-white font-extrabold px-3 py-1.5 rounded-lg text-xs shadow flex items-center gap-1.5 transition shrink-0" title="Carregar os EPIs obrigatórios deste GHE conforme o PGR 2026 Vibra">
+                <button type="button" onclick="carregarKitEpiGhe()" class="bg-vibraGreen hover:bg-green-700 text-white font-extrabold px-3 py-1.5 rounded-lg text-xs shadow flex items-center gap-1.5 transition" title="Carregar os EPIs básicos recomendados deste GHE conforme o PGR 2026 Vibra">
                   <span>🛡️</span> Carregar Kit de EPIs do PGR
                 </button>
               </div>
@@ -247,8 +247,9 @@
 
             <div>
               <label class="block text-xs font-bold uppercase text-gray-700 mb-1">🛡️ Responsável pela Liberação do EPI *</label>
-              <input type="text" id="disp-liberador" placeholder="Digite o nome ou matrícula de quem está liberando o EPI..." list="lista-liberadores-sugestao" class="w-full border-2 border-green-300 rounded-lg p-2 text-sm bg-white font-semibold focus:outline-none focus:border-vibraGreen" />
+              <input type="text" id="disp-liberador" oninput="this.dataset.autoPreenchido='false'" placeholder="Preenchido automaticamente pelo usuário logado..." list="lista-liberadores-sugestao" class="w-full border-2 border-green-300 rounded-lg p-2 text-sm bg-white font-semibold focus:outline-none focus:border-vibraGreen" />
               <datalist id="lista-liberadores-sugestao"></datalist>
+              <p class="text-[11px] text-green-700 mt-0.5">Preenchimento automático conforme quem está logado (editável se necessário).</p>
             </div>
 
             <div class="text-xs text-gray-500 bg-white p-2 rounded border">
@@ -317,11 +318,11 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
           <div class="border rounded-xl p-3 bg-gray-50 flex flex-col justify-between">
             <div>
-              <div class="flex justify-between items-center mb-2">
-                <h3 class="font-bold text-xs text-gray-700 flex items-center gap-1">📸 1. Foto do Colaborador / EPI Entregue</h3>
-                <div class="flex gap-2">
-                  <button type="button" onclick="alternarCamera('disp')" class="text-xs text-blue-600 font-bold hover:underline">🔄 Inverter</button>
-                  <button type="button" id="btn-remover-foto-disp" onclick="removerFoto('disp')" class="text-xs text-red-600 font-bold hidden hover:underline">🗑️ Remover</button>
+              <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                <h3 class="font-bold text-xs text-gray-700 flex items-center gap-1 min-w-0">📸 1. Foto do EPI entregue</h3>
+                <div class="flex gap-2 shrink-0">
+                  <button type="button" onclick="alternarCamera('disp')" class="text-xs text-blue-600 font-bold hover:underline whitespace-nowrap shrink-0">🔄 Inverter</button>
+                  <button type="button" id="btn-remover-foto-disp" onclick="removerFoto('disp')" class="text-xs text-red-600 font-bold hidden hover:underline whitespace-nowrap shrink-0">🗑️ Remover</button>
                 </div>
               </div>
               <div class="flex flex-col items-center gap-2">
@@ -406,11 +407,11 @@
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mt-4">
           <div class="border rounded-xl p-3 bg-gray-50 flex flex-col justify-between">
             <div>
-              <div class="flex justify-between items-center mb-2">
-                <h3 class="font-bold text-xs text-gray-700">📸 1. Foto da Inspeção / Cinto</h3>
-                <div class="flex gap-2">
-                  <button type="button" onclick="alternarCamera('insp')" class="text-xs text-blue-600 font-bold hover:underline">🔄 Inverter</button>
-                  <button type="button" id="btn-remover-foto-insp" onclick="removerFoto('insp')" class="text-xs text-red-600 font-bold hidden hover:underline">🗑️ Remover</button>
+              <div class="flex flex-wrap justify-between items-center gap-2 mb-2">
+                <h3 class="font-bold text-xs text-gray-700 min-w-0">📸 1. Foto da Inspeção / Cinto</h3>
+                <div class="flex gap-2 shrink-0">
+                  <button type="button" onclick="alternarCamera('insp')" class="text-xs text-blue-600 font-bold hover:underline whitespace-nowrap shrink-0">🔄 Inverter</button>
+                  <button type="button" id="btn-remover-foto-insp" onclick="removerFoto('insp')" class="text-xs text-red-600 font-bold hidden hover:underline whitespace-nowrap shrink-0">🗑️ Remover</button>
                 </div>
               </div>
               <div class="flex flex-col items-center gap-2">
@@ -538,7 +539,7 @@
           <div class="flex flex-wrap gap-2">
             <button onclick="filtrarStatusEfetivo('todos')" id="btn-filtro-efetivo-todos" class="px-2.5 py-1 text-xs font-bold rounded bg-gray-200">Todos (<span id="count-efetivo-todos">0</span>)</button>
             <button onclick="filtrarStatusEfetivo('ativos')" id="btn-filtro-efetivo-ativos" class="px-2.5 py-1 text-xs font-bold rounded bg-green-100 text-green-800 font-extrabold">🟢 Ativos (<span id="count-efetivo-ativos">0</span>)</button>
-            <button onclick="filtrarStatusEfetivo('inativos')" id="btn-filtro-efetivo-inativos" class="px-2.5 py-1 text-xs font-bold rounded bg-red-100 text-red-800">🔴 Desligados (<span id="count-efetivo-inativos">0</span>)</button>
+            <button onclick="filtrarStatusEfetivo('inativos')" id="btn-filtro-efetivo-inativos" class="px-2.5 py-1 text-xs font-bold rounded bg-red-100 text-red-800">🔴 Inativos (<span id="count-efetivo-inativos">0</span>)</button>
             <button onclick="gerarBiometriasPendentes()" class="px-2.5 py-1 text-xs font-bold rounded bg-blue-700 text-white hover:bg-blue-800">🧬 Gerar biometrias pendentes</button>
           </div>
         </div>
@@ -559,7 +560,7 @@
                 <th class="p-2.5">Função</th>
                 <th class="p-2.5 text-center">Status</th>
                 <th class="p-2.5 text-center">Cinto (SPIQ)</th>
-                <th class="p-2.5 text-center">Lotação / Desligamento</th>
+                <th class="p-2.5 text-center">Lotação / Status</th>
                 <th class="p-2.5 text-right">Ficha NR-06</th>
               </tr>
             </thead>
@@ -960,7 +961,7 @@
   <div id="modal-foto-zoom" class="fixed inset-0 bg-black bg-opacity-80 hidden items-center justify-center p-4 z-50" onclick="fecharModalFotoZoom()">
     <div class="bg-white rounded-xl p-3 max-w-lg w-full shadow-2xl" onclick="event.stopPropagation()">
       <div class="flex justify-between items-center mb-2 pb-1 border-b">
-        <h4 class="font-bold text-xs text-gray-700">📸 Registro Fotográfico do EPI / Inspeção</h4>
+        <h4 class="font-bold text-xs text-gray-700">📸 Foto do EPI entregue</h4>
         <button onclick="fecharModalFotoZoom()" class="text-gray-500 hover:text-gray-800 font-bold text-sm">✕</button>
       </div>
       <div class="flex justify-center items-center bg-gray-100 rounded-lg overflow-hidden p-1">
@@ -1326,7 +1327,7 @@
     let carrinhoDispensacao = [];
     let fotosCapturadas = { disp: null, insp: null };
     let streamsCamera = { disp: null, insp: null };
-    let cameraFacing = { disp: 'user', insp: 'environment' };
+    let cameraFacing = { disp: 'environment', insp: 'environment' };
     let filtroTabelaNaoCinto = 'todos';
     let filtroToxStatus = 'todos';
     let filtroEfetivoStatus = 'todos';
@@ -1441,7 +1442,7 @@
     // --- 5. PERSISTÊNCIA GRANULAR NA NUVEM (RTDB + STORAGE) ---
     function limparObjetoParaFirebase(obj) {
       if (obj === null) return null;
-      return JSON.parse(JSON.stringify(obj, (k, v) => (v === undefined || v === null) ? "" : v));
+      return JSON.parse(JSON.stringify(obj, (k, v) => v === undefined ? undefined : v));
     }
 
     function chaveSeguraFirebase(str) {
@@ -1596,6 +1597,33 @@
       }
     }
 
+    let syncFilaEmAndamento = false;
+
+    function serializarValorFila(v) {
+      try { return JSON.stringify(v === undefined ? null : v); } catch (e) { return String(v); }
+    }
+
+    function reconciliarFilaNoMapa(prefixo, mapa, keysMap, idProp = 'id') {
+      const idPorChaveFb = {};
+      if (keysMap && typeof keysMap === 'object') {
+        Object.entries(keysMap).forEach(([itemId, fbKey]) => {
+          idPorChaveFb[String(fbKey)] = String(itemId);
+        });
+      }
+      Object.entries(filaPendenteNuvem).forEach(([path, val]) => {
+        if (!path.startsWith(prefixo)) return;
+        const rawKey = path.slice(prefixo.length);
+        const mappedId = idPorChaveFb[rawKey] || rawKey;
+        if (val === null) {
+          mapa.delete(String(rawKey));
+          mapa.delete(String(mappedId));
+        } else if (val && typeof val === 'object') {
+          const idFinal = String(val[idProp] || mappedId);
+          mapa.set(idFinal, val);
+        }
+      });
+    }
+
     // Grava apenas os caminhos modificados (nunca sobrescreve listas inteiras!)
     async function gravarAlteracoesNuvem(updatesMap) {
       await salvarCacheIndexedDB();
@@ -1608,20 +1636,30 @@
         return { ok: false, motivo: 'Firebase SDK não carregado.' };
       }
 
+      const enviadosJson = {};
       try {
         const pacoteLimpo = {};
         Object.entries(updatesMap).forEach(([caminho, valor]) => {
+          enviadosJson[caminho] = serializarValorFila(valor);
           pacoteLimpo[caminho] = valor === null ? null : limparObjetoParaFirebase(valor);
         });
         await dbNuvem.ref().update(pacoteLimpo);
-        Object.keys(updatesMap).forEach(k => delete filaPendenteNuvem[k]);
+        Object.keys(updatesMap).forEach(k => {
+          if (Object.prototype.hasOwnProperty.call(filaPendenteNuvem, k) && serializarValorFila(filaPendenteNuvem[k]) === enviadosJson[k]) {
+            delete filaPendenteNuvem[k];
+          }
+        });
         ultimoErroNuvem = null;
         await salvarCacheIndexedDB();
         atualizarStatusUINuvem();
         return { ok: true };
       } catch (err) {
         console.error("Erro ao gravar no Firebase:", err);
-        Object.assign(filaPendenteNuvem, updatesMap);
+        Object.entries(updatesMap).forEach(([k, v]) => {
+          if (!Object.prototype.hasOwnProperty.call(filaPendenteNuvem, k)) {
+            filaPendenteNuvem[k] = v;
+          }
+        });
         const msg = (err && err.code === 'PERMISSION_DENIED')
           ? 'Permissão negada nas Regras do Firebase Realtime Database (verifique se a regra de teste expirou).'
           : (err?.message || 'Falha de rede ao enviar para o Firebase.');
@@ -1633,6 +1671,7 @@
     }
 
     async function sincronizarFilaPendente() {
+      if (syncFilaEmAndamento) return false;
       const chaves = Object.keys(filaPendenteNuvem);
       if (!chaves.length) {
         ultimoErroNuvem = null;
@@ -1640,13 +1679,71 @@
         return true;
       }
       if (!dbNuvem) return false;
-      const copia = { ...filaPendenteNuvem };
-      const res = await gravarAlteracoesNuvem(copia);
-      if (res.ok) {
-        const st = document.getElementById('admin-backup-status');
-        if (st) st.textContent = `✅ ${chaves.length} item(ns) pendente(s) sincronizado(s) com o Firebase em ${new Date().toLocaleTimeString('pt-BR')}.`;
+      syncFilaEmAndamento = true;
+      try {
+        const copia = { ...filaPendenteNuvem };
+        const res = await gravarAlteracoesNuvem(copia);
+        if (res.ok) {
+          const st = document.getElementById('admin-backup-status');
+          if (st) st.textContent = `✅ ${chaves.length} item(ns) pendente(s) sincronizado(s) com o Firebase em ${new Date().toLocaleTimeString('pt-BR')}.`;
+        }
+        return res.ok;
+      } finally {
+        syncFilaEmAndamento = false;
       }
-      return res.ok;
+    }
+
+    async function ajustarSaldoEstoqueAtomico(epi, deltaQtd) {
+      if (!epi) return { ok: false, novoSaldo: 0 };
+      const kEst = fbKeys.estoque[epi.id] || chaveSeguraFirebase(epi.id);
+      fbKeys.estoque[epi.id] = kEst;
+      if (dbNuvem && nuvemConectada && navigator.onLine) {
+        try {
+          const tx = await dbNuvem.ref('bavgru/estoque/' + kEst).transaction(atual => {
+            if (!atual || typeof atual !== 'object') {
+              const base = { ...epi };
+              base.qtd = Math.max(0, (parseInt(base.qtd || 0, 10) || 0) + deltaQtd);
+              return limparObjetoParaFirebase(base);
+            }
+            const atualQtd = parseInt(atual.qtd || 0, 10) || 0;
+            atual.qtd = Math.max(0, atualQtd + deltaQtd);
+            return atual;
+          });
+          if (tx.committed && tx.snapshot && tx.snapshot.val()) {
+            const val = tx.snapshot.val();
+            epi.qtd = parseInt(val.qtd || 0, 10) || 0;
+            return { ok: true, novoSaldo: epi.qtd, viaTransacao: true };
+          }
+        } catch (err) {
+          console.warn('Transação de estoque falhou, usando fallback em fila:', err?.code || err?.message);
+        }
+      }
+      epi.qtd = Math.max(0, (parseInt(epi.qtd || 0, 10) || 0) + deltaQtd);
+      return { ok: false, novoSaldo: epi.qtd, viaTransacao: false, chaveFb: kEst };
+    }
+
+    async function definirSaldoEstoqueAtomico(epi, novoQtd) {
+      if (!epi) return { ok: false, novoSaldo: 0 };
+      const kEst = fbKeys.estoque[epi.id] || chaveSeguraFirebase(epi.id);
+      fbKeys.estoque[epi.id] = kEst;
+      const saldoAlvo = Math.max(0, parseInt(novoQtd || 0, 10) || 0);
+      if (dbNuvem && nuvemConectada && navigator.onLine) {
+        try {
+          const tx = await dbNuvem.ref('bavgru/estoque/' + kEst).transaction(atual => {
+            const base = (atual && typeof atual === 'object') ? atual : limparObjetoParaFirebase({ ...epi });
+            base.qtd = saldoAlvo;
+            return base;
+          });
+          if (tx.committed && tx.snapshot && tx.snapshot.val()) {
+            epi.qtd = parseInt(tx.snapshot.val().qtd || 0, 10) || 0;
+            return { ok: true, novoSaldo: epi.qtd, viaTransacao: true };
+          }
+        } catch (err) {
+          console.warn('Transação de ajuste de saldo falhou, usando fallback em fila:', err?.code || err?.message);
+        }
+      }
+      epi.qtd = saldoAlvo;
+      return { ok: false, novoSaldo: epi.qtd, viaTransacao: false, chaveFb: kEst };
     }
 
     async function testarEForcarSincronizacao() {
@@ -1772,6 +1869,152 @@
       nuvemConectada = false;
     }
 
+    const MAPA_EMAIL_MATRICULA_BAVGRU = {
+      "adautosantos@vibraenergia.com.br": "128660",
+      "adilsonescanholato@vibraenergia.com.br": "129028",
+      "adolfooliveira@vibraenergia.com.br": "189584",
+      "adrianocosta@vibraenergia.com.br": "134770",
+      "alecsandercavalcanti@vibraenergia.com.br": "128578",
+      "alexsantos@vibraenergia.com.br": "123480",
+      "alexsilverio@vibraenergia.com.br": "129298",
+      "alexandrealves@vibraenergia.com.br": "123233",
+      "alexandrepires@vibraenergia.com.br": "132101",
+      "alexandroferreira@vibraenergia.com.br": "128241",
+      "alienpettinelli@vibraenergia.com.br": "177470",
+      "andersonsilva@vibraenergia.com.br": "123048",
+      "andersonpires@vibraenergia.com.br": "128216",
+      "andersonsouza@vibraenergia.com.br": "128542",
+      "andrepaula@vibraenergia.com.br": "189572",
+      "andresantos@vibraenergia.com.br": "127059",
+      "antonioribeiro@vibraenergia.com.br": "128806",
+      "brunoalmeida@vibraenergia.com.br": "185131",
+      "brunocerqueira@vibraenergia.com.br": "185813",
+      "caiocastro@vibraenergia.com.br": "179959",
+      "carlosbastos@vibraenergia.com.br": "183727",
+      "carlosalberto@vibraenergia.com.br": "131210",
+      "carlospavao@vibraenergia.com.br": "128449",
+      "cesardourado@vibraenergia.com.br": "127465",
+      "cesariomedeiros@vibraenergia.com.br": "133853",
+      "claudianasilva@vibraenergia.com.br": "150641",
+      "claudioalves@vibraenergia.com.br": "136413",
+      "claytonigreja@vibraenergia.com.br": "133423",
+      "cleberribeiro@vibraenergia.com.br": "136610",
+      "diogofeitosa@vibraenergia.com.br": "149433",
+      "diogosabatelli@vibraenergia.com.br": "133400",
+      "dionisiomorais@vibraenergia.com.br": "127060",
+      "douglasprocopio@vibraenergia.com.br": "150260",
+      "eduardobrasileiro@vibraenergia.com.br": "127594",
+      "eduardomelo@vibraenergia.com.br": "133632",
+      "eulesoliveira@vibraenergia.com.br": "175912",
+      "evandrocaippes@vibraenergia.com.br": "182073",
+      "ewertoncardeal@vibraenergia.com.br": "174731",
+      "fernandocosta@vibraenergia.com.br": "131638",
+      "fernandomartinez@vibraenergia.com.br": "133908",
+      "flavioarruda@vibraenergia.com.br": "149863",
+      "francieldosilva@vibraenergia.com.br": "188483",
+      "fredisonnascimento@vibraenergia.com.br": "170314",
+      "gabrielspedini@vibraenergia.com.br": "134708",
+      "gilvancastro@vibraenergia.com.br": "124870",
+      "givanisilva@vibraenergia.com.br": "124045",
+      "gracietef@vibraenergia.com.br": "147913",
+      "guilhermesouza@vibraenergia.com.br": "123731",
+      "guilhermenovais@vibraenergia.com.br": "189025",
+      "gustavorodrigues@vibraenergia.com.br": "189013",
+      "gustavojunior@vibraenergia.com.br": "134862",
+      "henriquealves@vibraenergia.com.br": "124186",
+      "huansantos@vibraenergia.com.br": "123442",
+      "idenilsoncosta@vibraenergia.com.br": "150259",
+      "ildosilva@vibraenergia.com.br": "130377",
+      "itaylonsilva@vibraenergia.com.br": "150653",
+      "joaomarcos@vibraenergia.com.br": "130040",
+      "jonatanbarros@vibraenergia.com.br": "128843",
+      "josedias@vibraenergia.com.br": "134223",
+      "josearaujo@vibraenergia.com.br": "155151",
+      "jovelinojunior@vibraenergia.com.br": "188981",
+      "jovinianosilva@vibraenergia.com.br": "128683",
+      "juliosilva@vibraenergia.com.br": "123429",
+      "juliooliveira@vibraenergia.com.br": "144787",
+      "juliomarques@vibraenergia.com.br": "189062",
+      "juniortozetti@vibraenergia.com.br": "128879",
+      "kleyssonoliveira@vibraenergia.com.br": "179610",
+      "laerciomartins@vibraenergia.com.br": "127127",
+      "leandrosouza@vibraenergia.com.br": "128462",
+      "leonardosilva@vibraenergia.com.br": "123602",
+      "lucasevaristo@vibraenergia.com.br": "158478",
+      "lucasvsantos@vibraenergia.com.br": "189001",
+      "lucianojesus@vibraenergia.com.br": "122200",
+      "luisnascimento@vibraenergia.com.br": "127140",
+      "manoelsilva@vibraenergia.com.br": "134420",
+      "marcioedival@vibraenergia.com.br": "134597",
+      "marcosleite@vibraenergia.com.br": "182964",
+      "marcosvirginio@vibraenergia.com.br": "125761",
+      "michelcarmo@vibraenergia.com.br": "135072",
+      "miltonassis@vibraenergia.com.br": "134364",
+      "natancruz@vibraenergia.com.br": "189500",
+      "normanmori@vibraenergia.com.br": "124727",
+      "paulobento@vibraenergia.com.br": "134340",
+      "pedrohenriquess@vibraenergia.com.br": "188502",
+      "petersongasparini@vibraenergia.com.br": "123417",
+      "rafaelcalazans@vibraenergia.com.br": "140832",
+      "rafaelaraujo@vibraenergia.com.br": "134303",
+      "regisoliveira@vibraenergia.com.br": "134327",
+      "renatarodrigues@vibraenergia.com.br": "157838",
+      "renatosantos@vibraenergia.com.br": "123454",
+      "renatopaschoal@vibraenergia.com.br": "134296",
+      "renilsonsimao@vibraenergia.com.br": "134315",
+      "ricardopaiva@vibraenergia.com.br": "189492",
+      "robsonarruda@vibraenergia.com.br": "186778",
+      "rodolfoleonel@vibraenergia.com.br": "134339",
+      "rodrigolopes@vibraenergia.com.br": "188993",
+      "rodrigocavalcante@vibraenergia.com.br": "185120",
+      "rodrigosousa@vibraenergia.com.br": "135000",
+      "rodrigos@vibraenergia.com.br": "134825",
+      "rodrigovenancio@vibraenergia.com.br": "138812",
+      "ronaldlima@vibraenergia.com.br": "179357",
+      "ruan@vibraenergia.com.br": "908884",
+      "sandrobelini@vibraenergia.com.br": "134710",
+      "sergiopereira@vibraenergia.com.br": "134087",
+      "sergionascimento@vibraenergia.com.br": "130709",
+      "shelintonsilva@vibraenergia.com.br": "189480",
+      "solangesousa@vibraenergia.com.br": "134524",
+      "vagnercastro@vibraenergia.com.br": "123491",
+      "valdinapinheiro@vibraenergia.com.br": "150628",
+      "viniciusfernandes@vibraenergia.com.br": "123767",
+      "wesleyrafael@vibraenergia.com.br": "134470",
+      "williamjunior@vibraenergia.com.br": "124555",
+      "wilsonnascimento@vibraenergia.com.br": "191776"
+    };
+
+    function obterLiberadorLogado() {
+      if (!usuarioFirebase) return '';
+      const email = String(usuarioFirebase.email || '').trim().toLowerCase();
+      let colab = email
+        ? colaboradores.find(c => String(c.email || '').trim().toLowerCase() === email)
+        : null;
+      if (!colab && email && MAPA_EMAIL_MATRICULA_BAVGRU[email]) {
+        const mat = MAPA_EMAIL_MATRICULA_BAVGRU[email];
+        colab = colaboradores.find(c => String(c.matricula) === String(mat));
+      }
+      if (colab) {
+        return `${colab.nome} (${colab.matricula}) - ${colab.funcao}`;
+      }
+      if (usuarioFirebase.displayName && usuarioFirebase.displayName.trim()) {
+        return usuarioFirebase.displayName.trim();
+      }
+      return usuarioFirebase.email || '';
+    }
+
+    function preencherLiberadorLogado(forcar = false) {
+      const inp = document.getElementById('disp-liberador');
+      if (!inp) return;
+      const valor = obterLiberadorLogado();
+      if (!valor) return;
+      if (forcar || !inp.value.trim() || inp.dataset.autoPreenchido === 'true') {
+        inp.value = valor;
+        inp.dataset.autoPreenchido = 'true';
+      }
+    }
+
     function configurarMonitorAutenticacao() {
       if (!authNuvem) {
         iniciarSincronizacaoNuvem();
@@ -1787,10 +2030,16 @@
           ultimoErroNuvem = null;
           if (pill) { pill.classList.remove('hidden'); pill.classList.add('flex'); }
           if (emailEl) emailEl.textContent = '👤 ' + (usuarioFirebase.email || 'Autenticado');
+          preencherLiberadorLogado(true);
           iniciarSincronizacaoNuvem();
           atualizarStatusUINuvem();
         } else {
           pararSincronizacaoNuvem();
+          const inpLib = document.getElementById('disp-liberador');
+          if (inpLib && inpLib.dataset.autoPreenchido === 'true') {
+            inpLib.value = '';
+            inpLib.dataset.autoPreenchido = 'false';
+          }
           if (pill) { pill.classList.add('hidden'); pill.classList.remove('flex'); }
           if (emailEl) emailEl.textContent = '';
           atualizarStatusUINuvem();
@@ -1822,15 +2071,18 @@
         dbNuvem.ref('bavgru/auditoria').on('value', snap => {
           inicialSyncConcluida.auditoria = true;
           const lista = mapearSnapshotDeduplicado(snap, fbKeys.auditoria, 'id');
-          // Mescla itens que estejam aguardando na fila offline local para não sumirem antes do envio
-          const mapa = new Map(lista.map(r => [String(r.id), r]));
-          Object.entries(filaPendenteNuvem).forEach(([path, val]) => {
-            if (path.startsWith('bavgru/auditoria/')) {
-              const id = path.replace('bavgru/auditoria/', '');
-              if (val === null) mapa.delete(id);
-              else if (val && typeof val === 'object') mapa.set(String(val.id || id), val);
+          // Protege contra snapshot vazio inesperado que poderia apagar o cache local inteiro
+          if (!lista.length && auditoria.length > 1) {
+            const temFilaAud = Object.keys(filaPendenteNuvem).some(k => k.startsWith('bavgru/auditoria/'));
+            if (!temFilaAud) {
+              ultimoErroNuvem = 'Leitura vazia recebida de auditoria; registros locais preservados por segurança.';
+              atualizarStatusUINuvem();
+              return;
             }
-          });
+          }
+          // Mescla itens que estejam aguardando na fila offline local (incluindo exclusões com chave legada)
+          const mapa = new Map(lista.map(r => [String(r.id), r]));
+          reconciliarFilaNoMapa('bavgru/auditoria/', mapa, fbKeys.auditoria, 'id');
           auditoria = ordenarAuditoria(Array.from(mapa.values()));
           salvarCacheIndexedDB();
           atualizarTudo();
@@ -1844,13 +2096,7 @@
           const lista = mapearSnapshotDeduplicado(snap, fbKeys.estoque, 'id');
           if (lista.length) {
             const mapa = new Map(lista.map(e => [String(e.id), e]));
-            Object.entries(filaPendenteNuvem).forEach(([path, val]) => {
-              if (path.startsWith('bavgru/estoque/')) {
-                const id = path.replace('bavgru/estoque/', '');
-                if (val === null) mapa.delete(id);
-                else if (val && typeof val === 'object') mapa.set(String(val.id || id), val);
-              }
-            });
+            reconciliarFilaNoMapa('bavgru/estoque/', mapa, fbKeys.estoque, 'id');
             estoque = Array.from(mapa.values());
             forcarAtualizacaoEstoqueBrim();
             salvarCacheIndexedDB();
@@ -1879,13 +2125,10 @@
                 ativo: c.ativo !== false
               });
             });
-            Object.entries(filaPendenteNuvem).forEach(([path, val]) => {
-              if (path.startsWith('bavgru/colaboradores/') && val && typeof val === 'object') {
-                mapa.set(String(val.id), val);
-              }
-            });
+            reconciliarFilaNoMapa('bavgru/colaboradores/', mapa, fbKeys.colaboradores, 'id');
             colaboradores = Array.from(mapa.values());
             invalidarIndiceFacial();
+            preencherLiberadorLogado(false);
             salvarCacheIndexedDB();
             atualizarTudo();
           }
@@ -1896,16 +2139,36 @@
 
         dbNuvem.ref('bavgru/toxicologico').on('value', snap => {
           inicialSyncConcluida.toxicologico = true;
-          examesToxicologicos = mapearSnapshotDeduplicado(snap, fbKeys.toxicologico, 'id');
+          const lista = mapearSnapshotDeduplicado(snap, fbKeys.toxicologico, 'id');
+          if (!lista.length && examesToxicologicos.length > 1) {
+            const temFilaTox = Object.keys(filaPendenteNuvem).some(k => k.startsWith('bavgru/toxicologico/'));
+            if (!temFilaTox) return;
+          }
+          const mapa = new Map(lista.map(t => [String(t.id), t]));
+          reconciliarFilaNoMapa('bavgru/toxicologico/', mapa, fbKeys.toxicologico, 'id');
+          examesToxicologicos = Array.from(mapa.values());
           salvarCacheIndexedDB();
           renderToxicologico();
+        }, err => {
+          ultimoErroNuvem = 'Erro ao ler toxicológico do Firebase: ' + (err?.code || err?.message);
+          atualizarStatusUINuvem();
         });
 
         dbNuvem.ref('bavgru/logExclusoes').on('value', snap => {
           inicialSyncConcluida.logExclusoes = true;
-          logExclusoes = mapearSnapshotDeduplicado(snap, fbKeys.logExclusoes, 'id');
+          const lista = mapearSnapshotDeduplicado(snap, fbKeys.logExclusoes, 'id');
+          if (!lista.length && logExclusoes.length > 1) {
+            const temFilaLog = Object.keys(filaPendenteNuvem).some(k => k.startsWith('bavgru/logExclusoes/'));
+            if (!temFilaLog) return;
+          }
+          const mapa = new Map(lista.map(l => [String(l.id), l]));
+          reconciliarFilaNoMapa('bavgru/logExclusoes/', mapa, fbKeys.logExclusoes, 'id');
+          logExclusoes = Array.from(mapa.values());
           salvarCacheIndexedDB();
           atualizarTudo();
+        }, err => {
+          ultimoErroNuvem = 'Erro ao ler log de exclusões do Firebase: ' + (err?.code || err?.message);
+          atualizarStatusUINuvem();
         });
       } catch (err) {
         console.warn("Erro no listener Firebase:", err);
@@ -2000,7 +2263,7 @@
         Nome: c.nome,
         Funcao: c.funcao,
         GHE: c.ghe || '',
-        Status: c.ativo !== false ? 'ATIVO' : 'DESLIGADO',
+        Status: c.ativo !== false ? 'ATIVO' : 'INATIVO',
         Isento_Cinto: c.naoUtilizaCinto ? 'SIM' : 'NAO',
         Biometria_Facial: descritoresDoColaborador(c).length ? `SIM (${descritoresDoColaborador(c).length})` : 'NAO'
       }));
@@ -2047,38 +2310,95 @@
           if (!dados || (!Array.isArray(dados.auditoria) && !Array.isArray(dados.colaboradores))) {
             return alert('❌ Arquivo de backup inválido.');
           }
-          if (!confirm(`Restaurar backup?\n\n• Auditoria no arquivo: ${(dados.auditoria || []).length}\n• Colaboradores: ${(dados.colaboradores || []).length}\n• Estoque: ${(dados.estoque || []).length}\n\nOs registros faltantes serão mesclados sem apagar os atuais.`)) return;
+          if (!confirm(`Restaurar backup?\n\n• Auditoria no arquivo: ${(dados.auditoria || []).length}\n• Colaboradores: ${(dados.colaboradores || []).length}\n• Estoque: ${(dados.estoque || []).length}\n• Toxicológico: ${(dados.examesToxicologicos || []).length}\n• Log de Exclusões: ${(dados.logExclusoes || []).length}\n\nOs registros e campos faltantes serão mesclados sem apagar os atuais.`)) return;
 
           const updates = {};
           const audMap = new Map(auditoria.map(r => [String(r.id), r]));
           (dados.auditoria || []).forEach(r => {
-            if (r && r.id && !audMap.has(String(r.id))) {
-              audMap.set(String(r.id), r);
+            if (!r || !r.id) return;
+            const rid = String(r.id);
+            const atual = audMap.get(rid);
+            if (!atual) {
+              audMap.set(rid, r);
               const k = fbKeys.auditoria[r.id] || chaveSeguraFirebase(r.id);
+              fbKeys.auditoria[r.id] = k;
               updates['bavgru/auditoria/' + k] = r;
+            } else {
+              let mudou = false;
+              if (!atual.foto && r.foto) { atual.foto = r.foto; mudou = true; }
+              if (!atual.assinatura && r.assinatura) { atual.assinatura = r.assinatura; mudou = true; }
+              if (mudou) {
+                const k = fbKeys.auditoria[atual.id] || chaveSeguraFirebase(atual.id);
+                fbKeys.auditoria[atual.id] = k;
+                updates['bavgru/auditoria/' + k] = atual;
+              }
             }
           });
           auditoria = ordenarAuditoria(Array.from(audMap.values()));
+
+          const estMap = new Map(estoque.map(e => [String(e.id), e]));
+          (dados.estoque || []).forEach(e => {
+            if (e && e.id && !estMap.has(String(e.id))) {
+              estMap.set(String(e.id), e);
+              const k = fbKeys.estoque[e.id] || chaveSeguraFirebase(e.id);
+              fbKeys.estoque[e.id] = k;
+              updates['bavgru/estoque/' + k] = e;
+            }
+          });
+          estoque = Array.from(estMap.values());
 
           const toxMap = new Map(examesToxicologicos.map(t => [String(t.id), t]));
           (dados.examesToxicologicos || []).forEach(t => {
             if (t && t.id && !toxMap.has(String(t.id))) {
               toxMap.set(String(t.id), t);
               const k = fbKeys.toxicologico[t.id] || chaveSeguraFirebase(t.id);
+              fbKeys.toxicologico[t.id] = k;
               updates['bavgru/toxicologico/' + k] = t;
             }
           });
           examesToxicologicos = Array.from(toxMap.values());
 
+          const logMap = new Map(logExclusoes.map(l => [String(l.id), l]));
+          (dados.logExclusoes || []).forEach(l => {
+            if (l && l.id && !logMap.has(String(l.id))) {
+              logMap.set(String(l.id), l);
+              const k = fbKeys.logExclusoes[l.id] || chaveSeguraFirebase(l.id);
+              fbKeys.logExclusoes[l.id] = k;
+              updates['bavgru/logExclusoes/' + k] = l;
+            }
+          });
+          logExclusoes = Array.from(logMap.values());
+
           const colabMap = new Map(colaboradores.map(c => [String(c.id), c]));
           (dados.colaboradores || []).forEach(c => {
-            if (c && c.id && !colabMap.has(String(c.id))) {
-              colabMap.set(String(c.id), c);
+            if (!c || !c.id) return;
+            const cid = String(c.id);
+            const atual = colabMap.get(cid);
+            if (!atual) {
+              colabMap.set(cid, c);
               const k = fbKeys.colaboradores[c.id] || chaveSeguraFirebase(c.id);
+              fbKeys.colaboradores[c.id] = k;
               updates['bavgru/colaboradores/' + k] = c;
+            } else {
+              let mudou = false;
+              if (!atual.fotoFacial && c.fotoFacial) { atual.fotoFacial = c.fotoFacial; mudou = true; }
+              if ((!atual.fotosBiometricas || !atual.fotosBiometricas.length) && Array.isArray(c.fotosBiometricas) && c.fotosBiometricas.length) {
+                atual.fotosBiometricas = c.fotosBiometricas;
+                mudou = true;
+              }
+              if (!descritoresDoColaborador(atual).length && descritoresDoColaborador(c).length) {
+                atual.descritoresFaciais = descritoresDoColaborador(c);
+                mudou = true;
+              }
+              if (mudou) {
+                const k = fbKeys.colaboradores[atual.id] || chaveSeguraFirebase(atual.id);
+                fbKeys.colaboradores[atual.id] = k;
+                updates['bavgru/colaboradores/' + k] = atual;
+              }
             }
           });
           colaboradores = Array.from(colabMap.values());
+          invalidarIndiceFacial();
 
           const res = await gravarAlteracoesNuvem(updates);
           alert(res.ok ? '✅ Backup restaurado e sincronizado com o Firebase!' : '⚠️ Restaurado localmente; pendente envio para a nuvem: ' + res.motivo);
@@ -2165,6 +2485,7 @@
       else if (tab === 'dispensacao') {
         filtrarColaboradoresDispensacao();
         filtrarEpisDispensacao();
+        preencherLiberadorLogado(false);
         redimensionarCanvas();
         atualizarStatusBarFacial();
         setTimeout(abrirLeitorFacialAutomatico, 600);
@@ -2802,7 +3123,7 @@
       const badge = document.getElementById('disp-colab-status-facial');
       if (badge) {
         badge.className = 'px-1.5 py-0.5 rounded text-xs font-bold ' + (colab.ativo !== false ? 'badge-ativo' : 'badge-inativo');
-        badge.textContent = colab.ativo !== false ? '🟢 Ativo' : '🔴 Desligado';
+        badge.textContent = colab.ativo !== false ? '🟢 Ativo' : '🔴 Inativo';
       }
 
       const dist = ranking && ranking[0] && ranking[0].id === colab.id ? ranking[0].distancia : null;
@@ -2966,18 +3287,7 @@
       const colab = colabFacialReconhecido;
       if (!colab) return;
 
-      if (fotoFacialCapturada) {
-        fotosCapturadas.disp = fotoFacialCapturada;
-        const preview = document.getElementById('foto-disp-preview');
-        if (preview) {
-          preview.src = fotoFacialCapturada;
-          preview.classList.remove('hidden');
-        }
-        document.getElementById('video-disp')?.classList.add('hidden');
-        document.getElementById('foto-disp-placeholder')?.classList.add('hidden');
-        document.getElementById('btn-remover-foto-disp')?.classList.remove('hidden');
-      }
-
+      // Não sobrescreve "Foto do EPI entregue" com a selfie do reconhecimento facial.
       suprimirFacialAutoAte = Date.now() + 120000;
       aplicarColaboradorNaTela(colab, facialDestinoAoConfirmar);
       fecharModalFacial();
@@ -3334,7 +3644,7 @@
         <option value="" ${(!busca && !manterSelecao) ? 'selected' : ''}>-- Selecione ou pesquise o colaborador --</option>
         ${lista.map(c => `
           <option value="${c.id}" ${c.id === manterSelecao ? 'selected' : ''}>
-            ${c.ativo === false ? '[DESLIGADO] ' : ''}${c.nome} (${c.matricula}) - ${c.funcao}
+            ${c.ativo === false ? '[INATIVO] ' : ''}${c.nome} (${c.matricula}) - ${c.funcao}
           </option>
         `).join('')}
       `;
@@ -3427,18 +3737,13 @@
 
       const KITS_EPI_GHE_PGR = {
         'GHE 02': [
-          { termo: isFeminino ? 'BR AVIATION - CAMISA OPERACIONAL FEMININA BRIM COMUM' : 'BR AVIATION - CAMISA OPERACIONAL MASCULINA BRIM COMUM', qtd: 1 },
-          { termo: isFeminino ? 'BR AVIATION - CALÇA OPERACIONAL FEMININA BRIM COMUM' : 'BR AVIATION - CALÇA OPERACIONAL MASCULINA BRIM COMUM', qtd: 1 },
           { termo: isFeminino ? 'Calçado de Segurança 37' : 'Calçado de Segurança 40', qtd: 1 },
           { termo: 'Luva Nitrílica', qtd: 1 },
           { termo: 'Óculos de Segurança Incolor', qtd: 1 },
           { termo: 'Protetor Auricular', qtd: 1 },
-          { termo: 'Capacete de Segurança Branco', qtd: 1 },
-          { termo: 'Cinto Trava Quedas', qtd: 1 }
+          { termo: 'Capacete de Segurança Branco', qtd: 1 }
         ],
         'GHE 03': [
-          { termo: isFeminino ? 'BR AVIATION - CAMISA OPERACIONAL FEMININA BRIM COMUM' : 'BR AVIATION - CAMISA OPERACIONAL MASCULINA BRIM COMUM', qtd: 1 },
-          { termo: isFeminino ? 'BR AVIATION - CALÇA OPERACIONAL FEMININA BRIM COMUM' : 'BR AVIATION - CALÇA OPERACIONAL MASCULINA BRIM COMUM', qtd: 1 },
           { termo: isFeminino ? 'Calçado de Segurança 37' : 'Calçado de Segurança 40', qtd: 1 },
           { termo: 'Luva Nitrílica', qtd: 1 },
           { termo: 'Óculos de Segurança Incolor', qtd: 1 },
@@ -3446,18 +3751,13 @@
           { termo: 'Capacete de Segurança Amarelo', qtd: 1 }
         ],
         'GHE 04': [
-          { termo: isFeminino ? 'BR AVIATION - CAMISA OPERACIONAL FEMININA BRIM COMUM' : 'BR AVIATION - CAMISA OPERACIONAL MASCULINA BRIM COMUM', qtd: 1 },
-          { termo: isFeminino ? 'BR AVIATION - CALÇA OPERACIONAL FEMININA BRIM COMUM' : 'BR AVIATION - CALÇA OPERACIONAL MASCULINA BRIM COMUM', qtd: 1 },
           { termo: isFeminino ? 'Calçado de Segurança 37' : 'Calçado de Segurança 40', qtd: 1 },
           { termo: 'Luva Nitrílica', qtd: 1 },
           { termo: 'Óculos de Segurança Ampla Visão', qtd: 1 },
           { termo: 'Protetor Auricular', qtd: 1 },
-          { termo: 'Capacete de Segurança Branco', qtd: 1 },
-          { termo: 'Cinto Trava Quedas', qtd: 1 }
+          { termo: 'Capacete de Segurança Branco', qtd: 1 }
         ],
         'GHE 07': [
-          { termo: isFeminino ? 'BR AVIATION - CAMISA OPERACIONAL FEMININA BRIM COMUM' : 'BR AVIATION - CAMISA OPERACIONAL MASCULINA BRIM COMUM', qtd: 1 },
-          { termo: isFeminino ? 'BR AVIATION - CALÇA OPERACIONAL FEMININA BRIM COMUM' : 'BR AVIATION - CALÇA OPERACIONAL MASCULINA BRIM COMUM', qtd: 1 },
           { termo: isFeminino ? 'Calçado de Segurança 37' : 'Calçado de Segurança 40', qtd: 1 },
           { termo: 'Óculos de Segurança Incolor', qtd: 1 },
           { termo: 'Protetor Auricular', qtd: 1 },
@@ -3486,7 +3786,7 @@
       });
 
       renderCarrinhoDispensacao();
-      alert(`✅ Kit BR AVIATION (Brim Comum) & EPIs ${isFeminino ? 'Feminino' : 'Masculino'} do ${gheNome} carregado com sucesso!\n\nForam incluídos ${carrinhoDispensacao.length} equipamentos para ${c.nome}.`);
+      alert(`✅ Kit básico de EPIs (${isFeminino ? 'Feminino' : 'Masculino'}) recomendado para ${gheNome} carregado com sucesso!\n\nForam incluídos ${carrinhoDispensacao.length} equipamentos para ${c.nome}.`);
     }
 
     function aoSelecionarColaboradorDispensacao() {
@@ -3526,7 +3826,7 @@
           badge.textContent = "🟢 Colaborador Ativo";
         } else {
           badge.className = "px-2 py-0.5 rounded-full text-xs font-bold badge-inativo";
-          badge.textContent = "🔴 Desligado / Inativo";
+          badge.textContent = "🔴 Inativo";
         }
       }
     }
@@ -3603,10 +3903,12 @@
         for (const it of carrinhoDispensacao) {
           const e = estoque.find(x => x.id === it.id);
           if (e) {
-            e.qtd -= it.qtd;
-            const kEst = fbKeys.estoque[e.id] || chaveSeguraFirebase(e.id);
-            fbKeys.estoque[e.id] = kEst;
-            updates['bavgru/estoque/' + kEst] = e;
+            const txRes = await ajustarSaldoEstoqueAtomico(e, -it.qtd);
+            if (!txRes.viaTransacao) {
+              const kEst = txRes.chaveFb || fbKeys.estoque[e.id] || chaveSeguraFirebase(e.id);
+              fbKeys.estoque[e.id] = kEst;
+              updates['bavgru/estoque/' + kEst] = e;
+            }
           }
         }
 
@@ -3844,21 +4146,21 @@
       if (el) { el.value = id; verificarAvisoCinto(); }
     }
 
-    // --- 10. EFETIVO: GESTÃO DE ATIVOS / DESLIGADOS ---
+    // --- 10. EFETIVO: GESTÃO DE ATIVOS / INATIVOS ---
     async function alternarStatusAtivoColab(colabId) {
       const c = colaboradores.find(x => x.id === colabId);
       if (!c) return;
       const novoStatus = !(c.ativo !== false);
       const msg = novoStatus
         ? `Reativar o colaborador ${c.nome} no efetivo operacional da BAVGRU?`
-        : `Deseja marcar o colaborador ${c.nome} (Matrícula: ${c.matricula}) como DESLIGADO / INATIVO da unidade BAVGRU?`;
+        : `Deseja marcar o colaborador ${c.nome} (Matrícula: ${c.matricula}) como INATIVO da unidade BAVGRU?`;
 
       if (!confirm(msg)) return;
       c.ativo = novoStatus;
       const k = fbKeys.colaboradores[c.id] || chaveSeguraFirebase(c.id);
       fbKeys.colaboradores[c.id] = k;
       await gravarAlteracoesNuvem({ ['bavgru/colaboradores/' + k]: c });
-      alert(`Status do colaborador atualizado para: ${novoStatus ? 'ATIVO' : 'DESLIGADO / INATIVO'}`);
+      alert(`Status do colaborador atualizado para: ${novoStatus ? 'ATIVO' : 'INATIVO'}`);
     }
 
     function filtrarStatusEfetivo(tipo) {
@@ -3912,7 +4214,7 @@
           <td class="p-2.5 text-center">
             ${c.ativo !== false
               ? '<span class="px-2 py-0.5 rounded-full text-xs font-bold badge-ativo">🟢 Ativo</span>'
-              : '<span class="px-2 py-0.5 rounded-full text-xs font-bold badge-inativo">🔴 Desligado</span>'
+              : '<span class="px-2 py-0.5 rounded-full text-xs font-bold badge-inativo">🔴 Inativo</span>'
             }
           </td>
           <td class="p-2.5 text-center">
@@ -3923,7 +4225,7 @@
           </td>
           <td class="p-2.5 text-center">
             ${c.ativo !== false
-              ? `<button onclick="alternarStatusAtivoColab('${c.id}')" class="bg-red-100 text-red-700 hover:bg-red-200 border border-red-300 px-2 py-1 rounded text-xs font-bold">Inativar / Desligar</button>`
+              ? `<button onclick="alternarStatusAtivoColab('${c.id}')" class="bg-red-100 text-red-700 hover:bg-red-200 border border-red-300 px-2 py-1 rounded text-xs font-bold">Inativar</button>`
               : `<button onclick="alternarStatusAtivoColab('${c.id}')" class="bg-green-100 text-green-700 hover:bg-green-200 border border-green-300 px-2 py-1 rounded text-xs font-bold">Reativar</button>`
             }
           </td>
@@ -4102,7 +4404,7 @@
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-3 mt-3">
           <div class="border p-2 rounded text-center bg-gray-50 flex flex-col justify-between">
-            <p class="text-xs font-bold text-gray-700 mb-1">📸 Registro Fotográfico do EPI / Entrega</p>
+            <p class="text-xs font-bold text-gray-700 mb-1">📸 Foto do EPI entregue</p>
             ${r.foto ? `
               <img src="${r.foto}" class="max-h-48 mx-auto rounded border object-contain shadow-sm cursor-pointer" onclick="visualizarFotoRegistro('${r.id}')" alt="Foto do EPI" />
             ` : `<div class="h-32 flex items-center justify-center text-gray-400 italic text-xs">Sem foto anexada</div>`}
@@ -4144,7 +4446,7 @@
           <div class="text-right text-xs">
             <p><strong>Colaborador:</strong> ${colab.nome}</p>
             <p><strong>Matrícula:</strong> ${colab.matricula} | <strong>Função:</strong> ${colab.funcao}</p>
-            <p><strong>Status:</strong> ${colab.ativo !== false ? '🟢 Ativo' : '🔴 Desligado'}</p>
+            <p><strong>Status:</strong> ${colab.ativo !== false ? '🟢 Ativo' : '🔴 Inativo'}</p>
           </div>
         </div>
 
@@ -4776,10 +5078,15 @@
       const e = estoque.find(x => x.id === document.getElementById('entrada-epi').value);
       const q = parseInt(document.getElementById('entrada-qtd').value || '0', 10);
       if (e && q > 0) {
-        e.qtd += q;
-        const k = fbKeys.estoque[e.id] || chaveSeguraFirebase(e.id);
-        fbKeys.estoque[e.id] = k;
-        await gravarAlteracoesNuvem({ ['bavgru/estoque/' + k]: e });
+        const txRes = await ajustarSaldoEstoqueAtomico(e, q);
+        if (txRes.viaTransacao) {
+          await salvarCacheIndexedDB();
+          atualizarTudo();
+        } else {
+          const k = txRes.chaveFb || fbKeys.estoque[e.id] || chaveSeguraFirebase(e.id);
+          fbKeys.estoque[e.id] = k;
+          await gravarAlteracoesNuvem({ ['bavgru/estoque/' + k]: e });
+        }
         alert(`Entrada realizada! Novo saldo de ${e.nome}: ${e.qtd} un.`);
       }
     }
@@ -4792,10 +5099,15 @@
       if (isNaN(q) || q < 0) return alert('Informe um valor de saldo válido (maior ou igual a zero).');
 
       const saldoAnterior = e.qtd;
-      e.qtd = q;
-      const k = fbKeys.estoque[e.id] || chaveSeguraFirebase(e.id);
-      fbKeys.estoque[e.id] = k;
-      await gravarAlteracoesNuvem({ ['bavgru/estoque/' + k]: e });
+      const txRes = await definirSaldoEstoqueAtomico(e, q);
+      if (txRes.viaTransacao) {
+        await salvarCacheIndexedDB();
+        atualizarTudo();
+      } else {
+        const k = txRes.chaveFb || fbKeys.estoque[e.id] || chaveSeguraFirebase(e.id);
+        fbKeys.estoque[e.id] = k;
+        await gravarAlteracoesNuvem({ ['bavgru/estoque/' + k]: e });
+      }
       alert(`✅ Saldo do EPI "${e.nome}" (CA: ${e.ca}) ajustado de ${saldoAnterior} un. para ${e.qtd} un. com sucesso!`);
     }
 

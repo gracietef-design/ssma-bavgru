@@ -582,12 +582,9 @@
       </div>
 
       <div id="admin-content-box" class="hidden space-y-4">
-        <div class="bg-green-50 border border-green-300 p-3 rounded-xl flex flex-wrap justify-between items-center gap-2">
-          <span class="font-bold text-green-900 text-sm">🔓 Sessão Administrativa Ativa (ASOs, Toxicológico, Estoque, Efetivo, Backup e Ficha Única)</span>
-          <div class="flex items-center gap-2">
-            <a href="#secao-gestao-asos" id="admin-topo-alerta-aso" class="hidden text-xs font-extrabold px-2.5 py-1 rounded-lg bg-red-600 text-white shadow hover:bg-red-700">🤖 ASO: —</a>
-            <button onclick="sairAdmin()" class="bg-green-200 text-green-800 px-3 py-1 rounded-lg text-xs font-bold hover:bg-green-300">Sair ✕</button>
-          </div>
+        <div class="bg-green-50 border border-green-300 p-3 rounded-xl flex justify-between items-center">
+          <span class="font-bold text-green-900 text-sm">🔓 Sessão Administrativa Ativa (Toxicológico, Estoque, Efetivo, Backup e Ficha Única)</span>
+          <button onclick="sairAdmin()" class="bg-green-200 text-green-800 px-3 py-1 rounded-lg text-xs font-bold hover:bg-green-300">Sair ✕</button>
         </div>
 
         <!-- 0. BACKUP MENSAL, RETENÇÃO 6+ ANOS E SAÚDE DA NUVEM (PLANO SPARK) -->
@@ -672,143 +669,6 @@
               <tbody id="tabela-toxicologico" class="divide-y"></tbody>
             </table>
           </div>
-        </div>
-
-        <!-- 1.5. GESTÃO DE ASOs DA UNIDADE, IMPORTADOR SHAREPOINT & ROBÔ DE VENCIMENTOS -->
-        <div id="secao-gestao-asos" class="bg-white p-4 md:p-6 rounded-xl shadow border-t-4 border-indigo-700 space-y-4">
-          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2 border-b pb-3">
-            <div>
-              <h2 class="text-base font-bold text-indigo-900">🩺 Gestão de ASOs da Unidade — BAVGRU & Robô de Vencimentos</h2>
-              <p class="text-xs text-gray-500">Importe o histórico do SharePoint, armazene os arquivos de ASO (PDF/imagem) e receba avisos automáticos do robô sobre vencimentos.</p>
-            </div>
-            <div class="flex flex-wrap gap-2">
-              <label class="bg-blue-700 hover:bg-blue-800 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow cursor-pointer flex items-center gap-1.5 transition" title="Importar lista de ASOs exportada do SharePoint (.xlsx, .xls ou .csv)">
-                <span>📥</span> Importar SharePoint / Excel
-                <input type="file" id="arquivo-importar-aso-sp" accept=".xlsx,.xls,.csv" onchange="importarAsosSharePoint(event)" class="hidden" />
-              </label>
-              <button type="button" onclick="gerarRelatorioAsosPDF()" class="bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow hover:bg-indigo-800">📄 Relatório PDF</button>
-              <button type="button" onclick="exportarAsosExcel()" class="bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold shadow hover:bg-emerald-800" style="background-color:#047857;">📊 Exportar Excel</button>
-            </div>
-          </div>
-
-          <label class="flex items-center gap-2 text-xs text-gray-700 font-semibold cursor-pointer select-none px-1">
-            <input type="checkbox" id="aso-import-apenas-bavgru" checked class="rounded" />
-            <span>Ao importar do SharePoint, filtrar automaticamente somente registros da unidade <b>BAVGRU</b></span>
-          </label>
-
-          <!-- PAINEL DO ROBÔ DE ALERTAS DE ASO -->
-          <div id="aso-robo-banner" class="p-3 rounded-xl border-2 border-indigo-200 bg-indigo-50 text-indigo-950 text-xs space-y-2">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-2">
-              <div class="flex items-center gap-2">
-                <span class="text-lg">🤖</span>
-                <div>
-                  <p class="font-extrabold text-xs md:text-sm">Robô de Monitoramento de ASOs</p>
-                  <p id="aso-robo-resumo" class="text-xs text-indigo-800">Aguardando verificação...</p>
-                </div>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5">
-                <label class="flex items-center gap-1 text-[11px] font-bold bg-white border rounded-lg px-2 py-1">
-                  <span>Avisar com:</span>
-                  <select id="aso-alerta-dias" onchange="alterarDiasAlertaRoboAso(this.value)" class="font-extrabold text-indigo-900 focus:outline-none">
-                    <option value="15">15 dias</option>
-                    <option value="30" selected>30 dias</option>
-                    <option value="45">45 dias</option>
-                    <option value="60">60 dias</option>
-                  </select>
-                </label>
-                <button type="button" onclick="ativarNotificacoesRoboAso()" id="btn-robo-aso-notif" class="bg-indigo-700 hover:bg-indigo-800 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow">🔔 Ativar Alertas</button>
-                <button type="button" onclick="executarRoboAlertasAso(true)" class="bg-gray-800 hover:bg-gray-900 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow">🔄 Verificar Agora</button>
-                <button type="button" onclick="copiarResumoRoboAso()" class="bg-vibraGreen hover:bg-green-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow">📋 Copiar Aviso</button>
-                <button type="button" onclick="enviarEmailResumoRoboAso()" class="bg-blue-700 hover:bg-blue-800 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow">✉️ Enviar E-mail</button>
-              </div>
-            </div>
-            <div id="aso-robo-lista-critica" class="hidden pt-2 border-t border-indigo-200 max-h-40 overflow-y-auto text-[11px] space-y-1"></div>
-          </div>
-
-          <!-- CADASTRO MANUAL & UPLOAD DO ARQUIVO DO ASO -->
-          <div class="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end bg-gray-50 p-3 rounded-xl border">
-            <div class="md:col-span-4">
-              <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Colaborador (Efetivo BAVGRU) *</label>
-              <select id="aso-colaborador" onchange="document.getElementById('aso-nome-livre').value=''" class="w-full border rounded-lg p-2 text-xs bg-white font-semibold"></select>
-              <input type="text" id="aso-nome-livre" placeholder="Ou digite nome de contratado/terceiro..." class="w-full border rounded-lg p-1.5 text-[11px] bg-white mt-1" />
-            </div>
-            <div class="md:col-span-2">
-              <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Tipo de ASO *</label>
-              <select id="aso-tipo" onchange="calcularSugestaoVencimentoAso()" class="w-full border rounded-lg p-2 text-xs bg-white font-semibold">
-                <option value="Periódico">Periódico (12m)</option>
-                <option value="Semestral">Semestral (6m)</option>
-                <option value="Admissional">Admissional</option>
-                <option value="Retorno ao Trabalho">Retorno ao Trabalho</option>
-                <option value="Mudança de Risco">Mudança de Risco</option>
-                <option value="Demissional">Demissional</option>
-              </select>
-            </div>
-            <div class="md:col-span-2">
-              <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Data do ASO *</label>
-              <input type="date" id="aso-data-exame" onchange="calcularSugestaoVencimentoAso()" class="w-full border rounded-lg p-2 text-xs bg-white" />
-            </div>
-            <div class="md:col-span-2">
-              <label class="block text-xs font-bold uppercase text-gray-600 mb-1">Vencimento *</label>
-              <input type="date" id="aso-data-vencimento" class="w-full border rounded-lg p-2 text-xs bg-white" />
-            </div>
-            <div class="md:col-span-2">
-              <button type="button" id="btn-salvar-aso" onclick="salvarAsoUnidade()" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-extrabold py-2 px-3 rounded-lg text-xs shadow">+ Salvar ASO</button>
-            </div>
-
-            <div class="md:col-span-4">
-              <label class="block text-[11px] font-bold uppercase text-gray-600 mb-1">Arquivo do ASO (PDF ou Imagem)</label>
-              <input type="file" id="aso-arquivo-input" accept=".pdf,image/*" class="w-full text-[11px] bg-white border rounded-lg p-1" />
-            </div>
-            <div class="md:col-span-4">
-              <label class="block text-[11px] font-bold uppercase text-gray-600 mb-1">TS Responsável</label>
-              <input type="text" id="aso-ts-responsavel" placeholder="Preenchido automaticamente..." class="w-full border rounded-lg p-1.5 text-xs bg-white" />
-            </div>
-            <div class="md:col-span-4">
-              <label class="block text-[11px] font-bold uppercase text-gray-600 mb-1">Observação</label>
-              <input type="text" id="aso-observacao" placeholder="Ex.: Apto para trabalho em altura / clínica..." class="w-full border rounded-lg p-1.5 text-xs bg-white" />
-            </div>
-          </div>
-
-          <!-- KPIs DE ASOs -->
-          <div class="grid grid-cols-2 md:grid-cols-4 gap-3 text-center">
-            <div class="bg-green-50 border border-green-200 p-2 rounded-lg"><p class="text-xs font-bold uppercase text-green-800">Em Dia</p><p id="aso-kpi-validos" class="text-xl font-extrabold text-green-700">0</p></div>
-            <div class="bg-yellow-50 border border-yellow-200 p-2 rounded-lg"><p class="text-xs font-bold uppercase text-yellow-800">A Vencer</p><p id="aso-kpi-avencer" class="text-xl font-extrabold text-yellow-600">0</p></div>
-            <div class="bg-red-50 border border-red-200 p-2 rounded-lg"><p class="text-xs font-bold uppercase text-red-800">Vencidos</p><p id="aso-kpi-vencidos" class="text-xl font-extrabold text-red-600">0</p></div>
-            <div class="bg-indigo-50 border border-indigo-200 p-2 rounded-lg"><p class="text-xs font-bold uppercase text-indigo-800">Total Registros</p><p id="aso-kpi-total" class="text-xl font-extrabold text-indigo-700">0</p></div>
-          </div>
-
-          <!-- FILTROS E VISÃO (VIGENTES vs HISTÓRICO) -->
-          <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2">
-            <input type="text" id="busca-aso" oninput="renderAsosUnidade()" placeholder="🔎 Buscar colaborador, matrícula, tipo ou observação..." class="w-full md:w-80 border rounded-lg px-3 py-1.5 text-xs bg-gray-50" />
-            <div class="flex flex-wrap gap-1.5 items-center">
-              <button type="button" onclick="alternarVisaoAso('vigentes')" id="btn-aso-visao-vigentes" class="px-2.5 py-1 text-xs font-extrabold rounded bg-indigo-700 text-white">Vigentes</button>
-              <button type="button" onclick="alternarVisaoAso('historico')" id="btn-aso-visao-historico" class="px-2.5 py-1 text-xs font-bold rounded bg-gray-200 text-gray-700">Histórico Completo</button>
-              <span class="text-gray-300">|</span>
-              <button type="button" onclick="filtrarStatusAso('todos')" id="btn-aso-filtro-todos" class="px-2 py-1 text-xs font-extrabold rounded bg-gray-800 text-white">Todos</button>
-              <button type="button" onclick="filtrarStatusAso('vencidos')" id="btn-aso-filtro-vencidos" class="px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-800">Vencidos</button>
-              <button type="button" onclick="filtrarStatusAso('avencer')" id="btn-aso-filtro-avencer" class="px-2 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800">A Vencer</button>
-              <button type="button" onclick="filtrarStatusAso('validos')" id="btn-aso-filtro-validos" class="px-2 py-1 text-xs font-bold rounded bg-green-100 text-green-800">Em Dia</button>
-            </div>
-          </div>
-
-          <div class="overflow-x-auto max-h-96 overflow-y-auto border rounded-lg">
-            <table class="w-full text-left border-collapse text-xs">
-              <thead class="sticky top-0 bg-gray-100 border-b font-bold z-10">
-                <tr>
-                  <th class="p-2">Colaborador</th>
-                  <th class="p-2 text-center">Tipo</th>
-                  <th class="p-2 text-center">Data ASO</th>
-                  <th class="p-2 text-center">Vencimento</th>
-                  <th class="p-2 text-center">Status</th>
-                  <th class="p-2">Observação / Origem</th>
-                  <th class="p-2 text-center">Arquivo</th>
-                  <th class="p-2 text-right">Ação</th>
-                </tr>
-              </thead>
-              <tbody id="tabela-asos-unidade" class="divide-y"></tbody>
-            </table>
-          </div>
-          <p id="aso-status-msg" class="text-[11px] text-gray-500">Anexos de ASO são enviados para o Firebase Storage (quando disponível) e mantidos em cache seguro neste aparelho (IndexedDB).</p>
         </div>
 
         <!-- 2. RELATÓRIO GERAL DE DISPENSAÇÃO DE EPI (NR-06) -->
@@ -1418,7 +1278,7 @@
     // --- 3. ESTADOS, CACHE INDEXEDDB E CONTROLE DE NUVEM ---
     let nuvemConectada = false;
     let ultimoErroNuvem = null;
-    let inicialSyncConcluida = { auditoria: false, estoque: false, colaboradores: false, toxicologico: false, logExclusoes: false, asos: false };
+    let inicialSyncConcluida = { auditoria: false, estoque: false, colaboradores: false, toxicologico: false, logExclusoes: false };
 
     // Mapeia o ID lógico -> chave real no Firebase (mantém compatibilidade com bancos que já têm chaves numéricas 0, 1, 2...)
     const fbKeys = {
@@ -1426,8 +1286,7 @@
       estoque: {},
       colaboradores: {},
       toxicologico: {},
-      logExclusoes: {},
-      asos: {}
+      logExclusoes: {}
     };
 
     // Fila persistente para gravações feitas enquanto offline ou com falha temporária
@@ -1459,14 +1318,6 @@
     let auditoria = [];
     let logExclusoes = [];
     let examesToxicologicos = [];
-    let asosUnidade = [];
-    let filtroAsoStatus = 'todos';
-    let asoModoVisao = 'vigentes';
-    let asoAlertaDias = 30;
-    try {
-      const savedDias = parseInt(localStorage.getItem('bavgru_aso_alerta_dias') || '30', 10);
-      if ([15, 30, 45, 60].includes(savedDias)) asoAlertaDias = savedDias;
-    } catch (e) {}
     let senhaAdmin = 'vibra@2025';
     try {
       senhaAdmin = localStorage.getItem('bavgru_senha_admin') || 'vibra@2025';
@@ -1542,13 +1393,12 @@
     }
 
     async function carregarCacheLocalInicial() {
-      const [idbColabs, idbEst, idbAud, idbLog, idbTox, idbAsos, idbFila] = await Promise.all([
+      const [idbColabs, idbEst, idbAud, idbLog, idbTox, idbFila] = await Promise.all([
         idbGet('bavgru_colaboradores'),
         idbGet('bavgru_estoque'),
         idbGet('bavgru_auditoria'),
         idbGet('bavgru_log_exclusoes'),
         idbGet('bavgru_toxicologico'),
-        idbGet('bavgru_asos'),
         idbGet('bavgru_fila_pendente')
       ]);
 
@@ -1570,7 +1420,6 @@
       if (Array.isArray(audSrc)) auditoria = ordenarAuditoria(audSrc);
       if (Array.isArray(logSrc)) logExclusoes = logSrc;
       if (Array.isArray(toxSrc)) examesToxicologicos = toxSrc;
-      if (Array.isArray(idbAsos)) asosUnidade = idbAsos;
       if (idbFila && typeof idbFila === 'object') filaPendenteNuvem = idbFila;
 
       await salvarCacheIndexedDB();
@@ -1583,7 +1432,6 @@
         idbSet('bavgru_auditoria', auditoria),
         idbSet('bavgru_log_exclusoes', logExclusoes),
         idbSet('bavgru_toxicologico', examesToxicologicos),
-        idbSet('bavgru_asos', asosUnidade),
         idbSet('bavgru_fila_pendente', filaPendenteNuvem)
       ]);
       try {
@@ -1720,7 +1568,7 @@
       const usoEl = document.getElementById('admin-uso-estimado');
       if (usoEl) {
         try {
-          const bytes = new Blob([JSON.stringify({ auditoria, colaboradores, estoque, examesToxicologicos, logExclusoes, asosUnidade })]).size;
+          const bytes = new Blob([JSON.stringify({ auditoria, colaboradores, estoque, examesToxicologicos, logExclusoes })]).size;
           const mb = (bytes / (1024 * 1024)).toFixed(2);
           usoEl.textContent = `Uso estimado Spark: ${mb} MB / 1024 MB`;
         } catch (e) {}
@@ -2016,7 +1864,6 @@
         dbNuvem.ref('bavgru/colaboradores').off();
         dbNuvem.ref('bavgru/toxicologico').off();
         dbNuvem.ref('bavgru/logExclusoes').off();
-        dbNuvem.ref('bavgru/asos').off();
       } catch (e) {}
       syncNuvemAtivo = false;
       nuvemConectada = false;
@@ -2323,24 +2170,6 @@
           ultimoErroNuvem = 'Erro ao ler log de exclusões do Firebase: ' + (err?.code || err?.message);
           atualizarStatusUINuvem();
         });
-
-        dbNuvem.ref('bavgru/asos').on('value', snap => {
-          inicialSyncConcluida.asos = true;
-          const lista = mapearSnapshotDeduplicado(snap, fbKeys.asos, 'id');
-          if (!lista.length && asosUnidade.length > 1) {
-            const temFilaAso = Object.keys(filaPendenteNuvem).some(k => k.startsWith('bavgru/asos/'));
-            if (!temFilaAso) return;
-          }
-          const mapa = new Map(lista.map(a => [String(a.id), a]));
-          reconciliarFilaNoMapa('bavgru/asos/', mapa, fbKeys.asos, 'id');
-          asosUnidade = Array.from(mapa.values());
-          salvarCacheIndexedDB();
-          renderAsosUnidade();
-          executarRoboAlertasAso(false);
-        }, err => {
-          ultimoErroNuvem = 'Erro ao ler ASOs do Firebase: ' + (err?.code || err?.message);
-          atualizarStatusUINuvem();
-        });
       } catch (err) {
         console.warn("Erro no listener Firebase:", err);
       }
@@ -2351,7 +2180,7 @@
       const agora = new Date();
       const payload = {
         sistema: 'SSMA BAVGRU - Vibra Energia',
-        versaoBackup: 4,
+        versaoBackup: 3,
         termoLgpdVersao: TERMO_VERSAO_ATUAL,
         geradoEm: agora.toISOString(),
         totais: {
@@ -2359,16 +2188,14 @@
           colaboradores: colaboradores.length,
           estoque: estoque.length,
           examesToxicologicos: examesToxicologicos.length,
-          logExclusoes: logExclusoes.length,
-          asos: asosUnidade.length
+          logExclusoes: logExclusoes.length
         },
         dados: {
           auditoria,
           colaboradores,
           estoque,
           examesToxicologicos,
-          logExclusoes,
-          asos: asosUnidade
+          logExclusoes
         }
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8;' });
@@ -2459,27 +2286,11 @@
         Justificativa: l.justificativa
       }));
 
-      const asoRows = asosUnidade.map(a => ({
-        UO: a.uo || 'BAVGRU',
-        Matricula: a.matricula || '',
-        Colaborador: a.nome,
-        Tipo_ASO: a.tipo || 'Periódico',
-        Data_ASO: formatarDataBR(a.dataAso),
-        Vencimento: formatarDataBR(a.dataVencimento),
-        Status: obterStatusValidadeAso(a.dataVencimento).label,
-        Status_Colaborador: a.statusColab || 'ATIVO',
-        TS_Responsavel: a.tsResponsavel || '',
-        Observacao: a.observacao || '',
-        Origem: a.origem || 'Manual',
-        Possui_Arquivo: (a.arquivoUrl || a.arquivoLocalId) ? 'SIM' : 'NAO'
-      }));
-
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dispensacoes.length ? dispensacoes : [{ Info: 'Sem dispensações' }]), 'Dispensacoes_NR06');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(inspecoes.length ? inspecoes : [{ Info: 'Sem inspeções' }]), 'Inspecoes_Cinto');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(estRows.length ? estRows : [{ Info: 'Sem estoque' }]), 'Estoque');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(colabRows.length ? colabRows : [{ Info: 'Sem efetivo' }]), 'Efetivo');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(toxRows.length ? toxRows : [{ Info: 'Sem exames' }]), 'Toxicologico');
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(asoRows.length ? asoRows : [{ Info: 'Sem ASOs' }]), 'ASOs');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(logRows.length ? logRows : [{ Info: 'Sem exclusões' }]), 'Log_Exclusoes');
 
       XLSX.writeFile(wb, `Relatorio_Mensal_SSMA_BAVGRU_${agora.toISOString().slice(0, 7)}.xlsx`);
@@ -2557,17 +2368,6 @@
             }
           });
           logExclusoes = Array.from(logMap.values());
-
-          const asoMap = new Map(asosUnidade.map(a => [String(a.id), a]));
-          (dados.asos || []).forEach(a => {
-            if (a && a.id && !asoMap.has(String(a.id))) {
-              asoMap.set(String(a.id), a);
-              const k = fbKeys.asos[a.id] || chaveSeguraFirebase(a.id);
-              fbKeys.asos[a.id] = k;
-              updates['bavgru/asos/' + k] = a;
-            }
-          });
-          asosUnidade = Array.from(asoMap.values());
 
           const colabMap = new Map(colaboradores.map(c => [String(c.id), c]));
           (dados.colaboradores || []).forEach(c => {
@@ -4789,14 +4589,8 @@
         atualizarStatusUINuvem();
         renderLogExclusoes();
         renderToxicologico();
-        renderAsosUnidade();
-        executarRoboAlertasAso(false);
         renderRelatorioDispensacao();
         renderInspecoesAdmin();
-        const tsEl = document.getElementById('aso-ts-responsavel');
-        if (tsEl && !tsEl.value.trim()) tsEl.value = obterLiberadorLogado();
-        const diasSel = document.getElementById('aso-alerta-dias');
-        if (diasSel) diasSel.value = String(asoAlertaDias);
       }
     }
 
@@ -5387,7 +5181,7 @@
       ativos.sort((a, b) => (a.nome || '').localeCompare(b.nome || ''));
       const opColabAtivos = ativos.map(c => `<option value="${c.id}">${c.nome} (${c.matricula})</option>`).join('');
 
-      ['admin-historico-colab', 'tox-colaborador', 'aso-colaborador'].forEach(id => {
+      ['admin-historico-colab', 'tox-colaborador'].forEach(id => {
         const el = document.getElementById(id);
         if (el) {
           const v = el.value;
@@ -5433,609 +5227,6 @@
       renderPendencias();
       renderNaoUtilizaCinto();
       renderToxicologico();
-      renderAsosUnidade();
-      executarRoboAlertasAso(false);
-    }
-
-    // --- 15.1 GESTÃO DE ASOs DA UNIDADE, IMPORTADOR SHAREPOINT & ROBÔ DE ALERTAS ---
-    function normalizarTextoAso(str) {
-      return String(str || '')
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/\s+/g, ' ')
-        .trim()
-        .toLowerCase();
-    }
-
-    function parseDataPlanilhaAso(valor) {
-      if (valor === undefined || valor === null || valor === '') return '';
-      if (valor instanceof Date && !isNaN(valor.getTime())) {
-        return valor.toISOString().slice(0, 10);
-      }
-      if (typeof valor === 'number' && valor > 20000 && valor < 80000) {
-        const dt = new Date(Math.round((valor - 25569) * 86400 * 1000));
-        if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
-      }
-      const s = String(valor).trim();
-      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return s.slice(0, 10);
-      const m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
-      if (m) {
-        const y = m[3].length === 2 ? '20' + m[3] : m[3];
-        return `${y}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}`;
-      }
-      return '';
-    }
-
-    function somarMesesDataISO(dataIso, meses) {
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(dataIso || '')) return '';
-      const [y, m, d] = dataIso.split('-').map(Number);
-      const dt = new Date(y, m - 1 + meses, d);
-      if (isNaN(dt.getTime())) return '';
-      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
-    }
-
-    function calcularSugestaoVencimentoAso() {
-      const dtEx = document.getElementById('aso-data-exame')?.value;
-      const tipo = document.getElementById('aso-tipo')?.value || 'Periódico';
-      const vencEl = document.getElementById('aso-data-vencimento');
-      if (!dtEx || !vencEl) return;
-      const meses = tipo.toLowerCase().includes('semestral') ? 6 : 12;
-      vencEl.value = somarMesesDataISO(dtEx, meses);
-    }
-
-    function obterStatusValidadeAso(dataVenc) {
-      if (!dataVenc || !/^\d{4}-\d{2}-\d{2}$/.test(dataVenc)) {
-        return { codigo: 'semdata', dias: null, label: '⚪ Sem Data', cor: 'bg-gray-100 text-gray-700' };
-      }
-      const hoje = new Date();
-      hoje.setHours(0, 0, 0, 0);
-      const [y, m, d] = dataVenc.split('-').map(Number);
-      const dt = new Date(y, m - 1, d);
-      const dias = Math.round((dt.getTime() - hoje.getTime()) / 86400000);
-      if (dias < 0) return { codigo: 'vencido', dias, label: `🔴 Vencido (${Math.abs(dias)}d)`, cor: 'bg-red-100 text-red-800 border border-red-300' };
-      if (dias <= 15) return { codigo: 'avencer', critico: true, dias, label: `🟠 Crítico (${dias}d)`, cor: 'bg-orange-100 text-orange-800 border border-orange-300' };
-      if (dias <= asoAlertaDias) return { codigo: 'avencer', dias, label: `🟡 A Vencer (${dias}d)`, cor: 'bg-yellow-100 text-yellow-800 border border-yellow-300' };
-      return { codigo: 'valido', dias, label: `🟢 Em Dia (${dias}d)`, cor: 'bg-green-100 text-green-800 border border-green-200' };
-    }
-
-    function obterAsosVigentesPorColaborador() {
-      const mapa = new Map();
-      asosUnidade.forEach(a => {
-        const chave = normalizarTextoAso(a.nome) + '|' + normalizarTextoAso(a.tipo || 'Periódico');
-        const atual = mapa.get(chave);
-        const dtNova = a.dataVencimento || a.dataAso || '';
-        const dtAtual = atual ? (atual.dataVencimento || atual.dataAso || '') : '';
-        if (!atual || dtNova > dtAtual || (dtNova === dtAtual && (a.dataAso || '') > (atual.dataAso || ''))) {
-          mapa.set(chave, a);
-        }
-      });
-      return Array.from(mapa.values());
-    }
-
-    function lerArquivoComoDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const r = new FileReader();
-        r.onload = () => resolve(r.result);
-        r.onerror = () => reject(new Error('Erro ao ler o arquivo selecionado.'));
-        r.readAsDataURL(file);
-      });
-    }
-
-    async function salvarAsoUnidade() {
-      const colabSel = document.getElementById('aso-colaborador')?.value || '';
-      const nomeLivre = (document.getElementById('aso-nome-livre')?.value || '').trim();
-      const tipo = document.getElementById('aso-tipo')?.value || 'Periódico';
-      const dataAso = document.getElementById('aso-data-exame')?.value || '';
-      const dataVencimento = document.getElementById('aso-data-vencimento')?.value || '';
-      const tsResponsavel = (document.getElementById('aso-ts-responsavel')?.value || obterLiberadorLogado()).trim();
-      const observacao = (document.getElementById('aso-observacao')?.value || '').trim();
-      const arqInput = document.getElementById('aso-arquivo-input');
-      const arquivo = arqInput?.files && arqInput.files[0];
-
-      const colab = !nomeLivre ? colaboradores.find(c => c.id === colabSel) : null;
-      const nomeFinal = nomeLivre || (colab ? colab.nome : '');
-      if (!nomeFinal) return alert('Selecione um colaborador ou informe o nome.');
-      if (!dataAso || !dataVencimento) return alert('Informe a Data do ASO e o Vencimento.');
-
-      const btn = document.getElementById('btn-salvar-aso');
-      if (btn) { btn.disabled = true; btn.textContent = '⏳ Salvando...'; }
-
-      try {
-        const id = 'ASO-' + Date.now();
-        let arquivoUrl = '';
-        let arquivoLocalId = '';
-        let arquivoNome = '';
-
-        if (arquivo) {
-          if (arquivo.size > 15 * 1024 * 1024) {
-            return alert('O arquivo excede o limite de 15 MB.');
-          }
-          arquivoNome = arquivo.name;
-          const dataUrl = await lerArquivoComoDataUrl(arquivo);
-          arquivoLocalId = 'aso_arq_' + id;
-          await idbSet(arquivoLocalId, { nome: arquivo.name, tipo: arquivo.type || 'application/pdf', dataUrl });
-
-          if (storageNuvem && navigator.onLine) {
-            try {
-              const nomeSeg = String(arquivo.name || 'aso.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
-              const ref = storageNuvem.ref(`bavgru/asos/${id}/${nomeSeg}`);
-              await Promise.race([
-                ref.put(arquivo, { contentType: arquivo.type || 'application/pdf' }),
-                new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout no upload para Storage')), 15000))
-              ]);
-              arquivoUrl = await ref.getDownloadURL();
-            } catch (e) {
-              console.warn('ASO salvo localmente no IndexedDB (Storage indisponível):', e?.code || e?.message);
-            }
-          }
-        }
-
-        const reg = {
-          id,
-          criadoEm: Date.now(),
-          uo: 'BAVGRU',
-          colabId: colab ? colab.id : '',
-          matricula: colab ? colab.matricula : '',
-          nome: nomeFinal,
-          tipo,
-          dataAso,
-          dataVencimento,
-          statusColab: colab ? (colab.ativo !== false ? 'ATIVO' : 'INATIVO') : 'ATIVO',
-          tsResponsavel,
-          observacao,
-          origem: 'Manual',
-          arquivoNome,
-          arquivoUrl,
-          arquivoLocalId
-        };
-
-        asosUnidade.push(reg);
-        const k = chaveSeguraFirebase(reg.id);
-        fbKeys.asos[reg.id] = k;
-        await gravarAlteracoesNuvem({ ['bavgru/asos/' + k]: reg });
-
-        if (document.getElementById('aso-nome-livre')) document.getElementById('aso-nome-livre').value = '';
-        if (document.getElementById('aso-data-exame')) document.getElementById('aso-data-exame').value = '';
-        if (document.getElementById('aso-data-vencimento')) document.getElementById('aso-data-vencimento').value = '';
-        if (document.getElementById('aso-observacao')) document.getElementById('aso-observacao').value = '';
-        if (arqInput) arqInput.value = '';
-
-        const msgExtra = arquivo
-          ? (arquivoUrl ? '\n☁️ Arquivo enviado para o Firebase Storage.' : '\n💾 Arquivo armazenado localmente neste aparelho (IndexedDB).')
-          : '';
-        alert(`✅ ASO de ${nomeFinal} salvo com sucesso!${msgExtra}`);
-        renderAsosUnidade();
-        executarRoboAlertasAso(false);
-      } finally {
-        if (btn) { btn.disabled = false; btn.textContent = '+ Salvar ASO'; }
-      }
-    }
-
-    async function visualizarArquivoAso(id) {
-      const reg = asosUnidade.find(a => a.id === id);
-      if (!reg) return;
-      if (reg.arquivoUrl && /^https?:\/\//i.test(reg.arquivoUrl)) {
-        window.open(reg.arquivoUrl, '_blank', 'noopener');
-        return;
-      }
-      if (reg.arquivoLocalId) {
-        const arq = await idbGet(reg.arquivoLocalId);
-        if (arq && arq.dataUrl) {
-          const blob = dataUrlParaBlob(arq.dataUrl);
-          const url = URL.createObjectURL(blob);
-          window.open(url, '_blank', 'noopener');
-          setTimeout(() => URL.revokeObjectURL(url), 60000);
-          return;
-        }
-      }
-      alert('⚠️ Arquivo deste ASO não encontrado neste aparelho. Se foi anexado em outro computador sem Firebase Storage, anexe novamente.');
-    }
-
-    async function removerAsoUnidade(id) {
-      const reg = asosUnidade.find(a => a.id === id);
-      if (!reg) return;
-      if (!confirm(`Excluir o ASO de ${reg.nome} (${reg.tipo} — ${formatarDataBR(reg.dataAso)})?`)) return;
-      asosUnidade = asosUnidade.filter(a => a.id !== id);
-      const k = fbKeys.asos[id] || chaveSeguraFirebase(id);
-      delete fbKeys.asos[id];
-      await gravarAlteracoesNuvem({ ['bavgru/asos/' + k]: null });
-      renderAsosUnidade();
-      executarRoboAlertasAso(false);
-    }
-
-    function alternarVisaoAso(modo) {
-      asoModoVisao = modo;
-      const bV = document.getElementById('btn-aso-visao-vigentes');
-      const bH = document.getElementById('btn-aso-visao-historico');
-      if (bV) bV.className = modo === 'vigentes' ? 'px-2.5 py-1 text-xs font-extrabold rounded bg-indigo-700 text-white' : 'px-2.5 py-1 text-xs font-bold rounded bg-gray-200 text-gray-700';
-      if (bH) bH.className = modo === 'historico' ? 'px-2.5 py-1 text-xs font-extrabold rounded bg-indigo-700 text-white' : 'px-2.5 py-1 text-xs font-bold rounded bg-gray-200 text-gray-700';
-      renderAsosUnidade();
-    }
-
-    function filtrarStatusAso(st) {
-      filtroAsoStatus = st;
-      ['todos', 'vencidos', 'avencer', 'validos'].forEach(t => {
-        const btn = document.getElementById('btn-aso-filtro-' + t);
-        if (!btn) return;
-        if (t === st) btn.className = 'px-2 py-1 text-xs font-extrabold rounded bg-gray-800 text-white';
-        else if (t === 'vencidos') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-800';
-        else if (t === 'avencer') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800';
-        else if (t === 'validos') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-green-100 text-green-800';
-        else btn.className = 'px-2 py-1 text-xs font-bold rounded bg-gray-200 text-gray-700';
-      });
-      renderAsosUnidade();
-    }
-
-    function renderAsosUnidade() {
-      const tbody = document.getElementById('tabela-asos-unidade');
-      const vigentes = obterAsosVigentesPorColaborador();
-
-      let validos = 0, avencer = 0, vencidos = 0;
-      vigentes.forEach(a => {
-        if ((a.statusColab || 'ATIVO').toUpperCase().includes('INATIV')) return;
-        const st = obterStatusValidadeAso(a.dataVencimento);
-        if (st.codigo === 'valido') validos++;
-        else if (st.codigo === 'avencer') avencer++;
-        else if (st.codigo === 'vencido') vencidos++;
-      });
-
-      const kv = document.getElementById('aso-kpi-validos');
-      const ka = document.getElementById('aso-kpi-avencer');
-      const kd = document.getElementById('aso-kpi-vencidos');
-      const kt = document.getElementById('aso-kpi-total');
-      if (kv) kv.textContent = validos;
-      if (ka) ka.textContent = avencer;
-      if (kd) kd.textContent = vencidos;
-      if (kt) kt.textContent = asosUnidade.length;
-
-      if (!tbody) return;
-      const termo = normalizarTextoAso(document.getElementById('busca-aso')?.value || '');
-      let base = (asoModoVisao === 'vigentes' ? vigentes : asosUnidade).map(a => ({ ...a, st: obterStatusValidadeAso(a.dataVencimento) }));
-
-      if (termo) {
-        base = base.filter(a =>
-          normalizarTextoAso(a.nome).includes(termo) ||
-          normalizarTextoAso(a.matricula).includes(termo) ||
-          normalizarTextoAso(a.tipo).includes(termo) ||
-          normalizarTextoAso(a.observacao).includes(termo)
-        );
-      }
-      if (filtroAsoStatus === 'vencidos') base = base.filter(a => a.st.codigo === 'vencido');
-      else if (filtroAsoStatus === 'avencer') base = base.filter(a => a.st.codigo === 'avencer');
-      else if (filtroAsoStatus === 'validos') base = base.filter(a => a.st.codigo === 'valido');
-
-      base.sort((a, b) => (a.dataVencimento || '9999-99-99').localeCompare(b.dataVencimento || '9999-99-99'));
-
-      tbody.innerHTML = base.length ? base.map(a => {
-        const inativo = (a.statusColab || 'ATIVO').toUpperCase().includes('INATIV');
-        const temArq = Boolean(a.arquivoUrl || a.arquivoLocalId);
-        const arqTag = temArq
-          ? `<button type="button" onclick="visualizarArquivoAso('${a.id}')" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 hover:bg-indigo-200 font-bold text-[11px]" title="${a.arquivoNome || 'Abrir ASO'}">${a.arquivoUrl ? '☁️ Abrir' : '💾 Abrir'}</button>`
-          : '<span class="text-gray-300">—</span>';
-        return `
-          <tr class="border-b hover:bg-gray-50 ${inativo ? 'opacity-60 bg-gray-50' : ''}">
-            <td class="p-2">
-              <div class="font-semibold text-gray-900">${a.nome} ${inativo ? '<span class="text-[10px] text-red-700 font-bold">(Inativo)</span>' : ''}</div>
-              ${a.matricula ? `<div class="text-[10px] text-gray-500 font-mono">Mat.: ${a.matricula}</div>` : ''}
-            </td>
-            <td class="p-2 text-center font-semibold">${a.tipo || 'Periódico'}</td>
-            <td class="p-2 text-center font-mono">${formatarDataBR(a.dataAso)}</td>
-            <td class="p-2 text-center font-mono font-bold">${formatarDataBR(a.dataVencimento)}</td>
-            <td class="p-2 text-center"><span class="px-2 py-0.5 rounded-full text-[11px] font-bold whitespace-nowrap ${a.st.cor}">${a.st.label}</span></td>
-            <td class="p-2 text-[11px] text-gray-600">
-              ${a.observacao ? `<div>${a.observacao}</div>` : ''}
-              <div class="text-[10px] text-gray-400">${a.origem || 'Manual'}${a.uo ? ' • ' + a.uo : ''}</div>
-            </td>
-            <td class="p-2 text-center">${arqTag}</td>
-            <td class="p-2 text-right"><button type="button" onclick="removerAsoUnidade('${a.id}')" class="text-red-600 hover:underline font-bold text-xs" title="Excluir ASO">🗑️</button></td>
-          </tr>
-        `;
-      }).join('') : `<tr><td colspan="8" class="p-4 text-center text-gray-400 italic">Nenhum ASO encontrado para o filtro selecionado.</td></tr>`;
-    }
-
-    async function importarAsosSharePoint(event) {
-      const file = event.target.files && event.target.files[0];
-      if (!file) return;
-      if (typeof XLSX === 'undefined') {
-        event.target.value = '';
-        return alert('❌ Biblioteca Excel/CSV não carregada. Verifique sua conexão com a internet.');
-      }
-
-      try {
-        const apenasBavgru = document.getElementById('aso-import-apenas-bavgru')?.checked !== false;
-        const buf = await file.arrayBuffer();
-        const wb = XLSX.read(buf, { type: 'array', cellDates: true });
-        const sheet = wb.Sheets[wb.SheetNames[0]];
-        const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
-        if (!rows.length) return alert('Planilha vazia.');
-
-        const pegarCol = (obj, candidatas) => {
-          const keys = Object.keys(obj);
-          for (const cand of candidatas) {
-            const k = keys.find(key => normalizarTextoAso(key).includes(normalizarTextoAso(cand)));
-            if (k !== undefined && obj[k] !== '') return obj[k];
-          }
-          return '';
-        };
-
-        const existentes = new Set(asosUnidade.map(a => `${normalizarTextoAso(a.nome)}|${a.dataAso}|${normalizarTextoAso(a.tipo || 'Periódico')}`));
-        const colabsByNome = new Map(colaboradores.map(c => [normalizarTextoAso(c.nome), c]));
-        const updates = {};
-        let importados = 0, duplicados = 0, outrasUos = 0, semData = 0;
-
-        rows.forEach((row, idx) => {
-          const uo = String(pegarCol(row, ['uo', 'unidade']) || '').trim().toUpperCase();
-          if (apenasBavgru && uo && !uo.includes('BAVGRU')) {
-            outrasUos++;
-            return;
-          }
-          const nome = String(pegarCol(row, ['empregados', 'nome do contratado', 'colaborador', 'nome', 'funcionario']) || '').trim();
-          if (!nome) return;
-
-          const dataAso = parseDataPlanilhaAso(pegarCol(row, ['data do aso', 'data aso', 'data exame', 'realizacao', 'data']));
-          let dataVenc = parseDataPlanilhaAso(pegarCol(row, ['vencimento estimado', 'vencimento', 'validade']));
-          const tipo = String(pegarCol(row, ['aso', 'tipo']) || 'Periódico').trim() || 'Periódico';
-          if (!dataAso && !dataVenc) { semData++; return; }
-          if (dataAso && !dataVenc) {
-            dataVenc = somarMesesDataISO(dataAso, normalizarTextoAso(tipo).includes('semestral') ? 6 : 12);
-          }
-
-          const dedupKey = `${normalizarTextoAso(nome)}|${dataAso}|${normalizarTextoAso(tipo)}`;
-          if (existentes.has(dedupKey)) { duplicados++; return; }
-          existentes.add(dedupKey);
-
-          const colab = colabsByNome.get(normalizarTextoAso(nome));
-          const statusRaw = String(pegarCol(row, ['ativo ou inativo', 'status']) || '').toUpperCase();
-          const statusColab = statusRaw.includes('INATIV') || statusRaw.includes('DESLIG')
-            ? 'INATIVO'
-            : (colab ? (colab.ativo !== false ? 'ATIVO' : 'INATIVO') : 'ATIVO');
-
-          const id = `ASO-SP-${Date.now()}-${idx}`;
-          const reg = {
-            id,
-            criadoEm: Date.now(),
-            uo: uo || 'BAVGRU',
-            colabId: colab ? colab.id : '',
-            matricula: colab ? colab.matricula : '',
-            nome: colab ? colab.nome : nome,
-            tipo,
-            dataAso,
-            dataVencimento: dataVenc,
-            statusColab,
-            tsResponsavel: String(pegarCol(row, ['ts responsavel', 'responsavel']) || '').trim(),
-            observacao: String(pegarCol(row, ['observacao', 'obs']) || '').trim(),
-            origem: 'SharePoint'
-          };
-
-          asosUnidade.push(reg);
-          const k = chaveSeguraFirebase(id);
-          fbKeys.asos[id] = k;
-          updates['bavgru/asos/' + k] = reg;
-          importados++;
-        });
-
-        if (importados > 0) {
-          const res = await gravarAlteracoesNuvem(updates);
-          if (!res.ok) {
-            alert(`⚠️ ${importados} ASO(s) importado(s) localmente, pendente envio ao Firebase: ${res.motivo}`);
-          }
-        }
-        renderAsosUnidade();
-        executarRoboAlertasAso(false);
-        alert(`📥 Importação de ASOs do SharePoint concluída!\n\n• Importados: ${importados}\n• Ignorados (já existentes): ${duplicados}\n• Filtrados de outras UOs: ${outrasUos}\n• Ignorados (sem data): ${semData}`);
-      } catch (err) {
-        alert('❌ Erro ao importar planilha de ASOs: ' + (err?.message || err));
-      } finally {
-        event.target.value = '';
-      }
-    }
-
-    function alterarDiasAlertaRoboAso(dias) {
-      asoAlertaDias = parseInt(dias, 10) || 30;
-      try { localStorage.setItem('bavgru_aso_alerta_dias', String(asoAlertaDias)); } catch (e) {}
-      renderAsosUnidade();
-      executarRoboAlertasAso(false);
-    }
-
-    function coletarAlertasRoboAso() {
-      const vigentes = obterAsosVigentesPorColaborador()
-        .filter(a => !(a.statusColab || 'ATIVO').toUpperCase().includes('INATIV'));
-      const vencidos = [];
-      const avencer = [];
-      vigentes.forEach(a => {
-        const st = obterStatusValidadeAso(a.dataVencimento);
-        if (st.codigo === 'vencido') vencidos.push({ ...a, st });
-        else if (st.codigo === 'avencer') avencer.push({ ...a, st });
-      });
-      vencidos.sort((a, b) => (a.dataVencimento || '').localeCompare(b.dataVencimento || ''));
-      avencer.sort((a, b) => (a.dataVencimento || '').localeCompare(b.dataVencimento || ''));
-      return { vencidos, avencer };
-    }
-
-    function montarTextoResumoRoboAso() {
-      const { vencidos, avencer } = coletarAlertasRoboAso();
-      const linhas = [
-        `🤖 Alerta Automático de ASOs — BAVGRU (${new Date().toLocaleDateString('pt-BR')})`,
-        `Critério de aviso: até ${asoAlertaDias} dias antes do vencimento`,
-        ''
-      ];
-      if (vencidos.length) {
-        linhas.push(`🔴 VENCIDOS (${vencidos.length}):`);
-        vencidos.forEach(a => linhas.push(`- ${a.nome} | ${a.tipo} | Venceu em ${formatarDataBR(a.dataVencimento)} (${Math.abs(a.st.dias)}d atrás)`));
-        linhas.push('');
-      }
-      if (avencer.length) {
-        linhas.push(`🟡 A VENCER NOS PRÓXIMOS ${asoAlertaDias} DIAS (${avencer.length}):`);
-        avencer.forEach(a => linhas.push(`- ${a.nome} | ${a.tipo} | Vence em ${formatarDataBR(a.dataVencimento)} (${a.st.dias}d)`));
-        linhas.push('');
-      }
-      if (!vencidos.length && !avencer.length) {
-        linhas.push('✅ Todos os ASOs ativos cadastrados estão em dia!');
-      }
-      return linhas.join('\n');
-    }
-
-    function executarRoboAlertasAso(manual) {
-      const { vencidos, avencer } = coletarAlertasRoboAso();
-      const totalCritico = vencidos.length + avencer.length;
-      const banner = document.getElementById('aso-robo-banner');
-      const resumo = document.getElementById('aso-robo-resumo');
-      const lista = document.getElementById('aso-robo-lista-critica');
-      const topoBadge = document.getElementById('admin-topo-alerta-aso');
-      const btnNotif = document.getElementById('btn-robo-aso-notif');
-
-      if (btnNotif && 'Notification' in window) {
-        if (Notification.permission === 'granted') {
-          btnNotif.textContent = '🔔 Alertas Ativos';
-          btnNotif.className = 'bg-emerald-700 text-white px-2.5 py-1 rounded-lg text-[11px] font-bold shadow';
-        }
-      }
-
-      if (topoBadge) {
-        if (totalCritico > 0) {
-          topoBadge.classList.remove('hidden');
-          topoBadge.className = vencidos.length
-            ? 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-red-600 text-white shadow hover:bg-red-700'
-            : 'text-xs font-extrabold px-2.5 py-1 rounded-lg bg-yellow-500 text-yellow-950 shadow hover:bg-yellow-600';
-          topoBadge.textContent = `🤖 ASOs: ${vencidos.length} venc. | ${avencer.length} a vencer`;
-        } else {
-          topoBadge.classList.add('hidden');
-        }
-      }
-
-      if (banner && resumo && lista) {
-        if (!asosUnidade.length) {
-          banner.className = 'p-3 rounded-xl border-2 border-indigo-200 bg-indigo-50 text-indigo-950 text-xs space-y-2';
-          resumo.textContent = 'Nenhum ASO cadastrado ainda. Importe a planilha do SharePoint ou cadastre um ASO acima para ativar o robô.';
-          lista.classList.add('hidden');
-        } else if (totalCritico === 0) {
-          banner.className = 'p-3 rounded-xl border-2 border-green-300 bg-green-50 text-green-950 text-xs space-y-2';
-          resumo.textContent = `✅ Verificação concluída (${new Date().toLocaleTimeString('pt-BR')}): todos os ASOs ativos estão em dia (alerta configurado para ${asoAlertaDias} dias).`;
-          lista.classList.add('hidden');
-        } else {
-          banner.className = vencidos.length
-            ? 'p-3 rounded-xl border-2 border-red-400 bg-red-50 text-red-950 text-xs space-y-2'
-            : 'p-3 rounded-xl border-2 border-yellow-400 bg-yellow-50 text-yellow-950 text-xs space-y-2';
-          resumo.innerHTML = `⚠️ <b>${vencidos.length} vencido(s)</b> e <b>${avencer.length} a vencer em até ${asoAlertaDias} dias</b> (verificado às ${new Date().toLocaleTimeString('pt-BR')}).`;
-          const itensHtml = [
-            ...vencidos.map(a => `<div class="flex justify-between gap-2 text-red-900"><span>🔴 <b>${a.nome}</b> (${a.tipo})</span><span class="font-mono font-bold whitespace-nowrap">${formatarDataBR(a.dataVencimento)} (${Math.abs(a.st.dias)}d atrás)</span></div>`),
-            ...avencer.map(a => `<div class="flex justify-between gap-2 text-amber-900"><span>${a.st.critico ? '🟠' : '🟡'} <b>${a.nome}</b> (${a.tipo})</span><span class="font-mono font-bold whitespace-nowrap">${formatarDataBR(a.dataVencimento)} (${a.st.dias}d)</span></div>`)
-          ];
-          lista.innerHTML = itensHtml.join('');
-          lista.classList.remove('hidden');
-        }
-      }
-
-      // Dispara notificação no navegador/Windows 1x por dia (ou imediatamente se clique manual)
-      if (totalCritico > 0 && 'Notification' in window && Notification.permission === 'granted') {
-        const hojeKey = new Date().toISOString().slice(0, 10);
-        let jaNotificou = false;
-        try { jaNotificou = localStorage.getItem('bavgru_aso_notif_data') === hojeKey; } catch (e) {}
-        if (manual || !jaNotificou) {
-          try {
-            new Notification('🤖 Robô SSMA BAVGRU — Alerta de ASOs', {
-              body: `${vencidos.length} ASO(s) vencido(s) e ${avencer.length} a vencer em até ${asoAlertaDias} dias.`,
-              icon: './icon.svg'
-            });
-            localStorage.setItem('bavgru_aso_notif_data', hojeKey);
-          } catch (e) {}
-        }
-      } else if (manual) {
-        alert(montarTextoResumoRoboAso());
-      }
-    }
-
-    async function ativarNotificacoesRoboAso() {
-      if (!('Notification' in window)) {
-        return alert('Seu navegador não suporta notificações. Use os botões "Copiar Aviso" ou "Enviar E-mail" no painel do robô.');
-      }
-      const perm = await Notification.requestPermission();
-      if (perm === 'granted') {
-        executarRoboAlertasAso(true);
-        alert('✅ Alertas automáticos do Robô de ASOs ativados! Sempre que abrir o portal com ASOs vencidos ou a vencer, você receberá um aviso.');
-      } else {
-        alert('ℹ️ Permissão de notificação negada no navegador. Você ainda verá todos os alertas no painel do robô e pode usar "Copiar Aviso" / "Enviar E-mail".');
-      }
-    }
-
-    function copiarResumoRoboAso() {
-      const txt = montarTextoResumoRoboAso();
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(txt)
-          .then(() => alert('✅ Resumo dos ASOs copiado! Agora é só colar no WhatsApp, Teams ou e-mail.'))
-          .catch(() => prompt('Copie o resumo abaixo:', txt));
-      } else {
-        prompt('Copie o resumo abaixo:', txt);
-      }
-    }
-
-    function enviarEmailResumoRoboAso() {
-      const assunto = encodeURIComponent(`Alerta de Vencimento de ASOs - BAVGRU (${new Date().toLocaleDateString('pt-BR')})`);
-      const corpo = encodeURIComponent(montarTextoResumoRoboAso());
-      window.location.href = `mailto:?subject=${assunto}&body=${corpo}`;
-    }
-
-    function exportarAsosExcel() {
-      if (typeof XLSX === 'undefined') return alert('Biblioteca Excel não carregada.');
-      const wb = XLSX.utils.book_new();
-      const rows = asosUnidade.map(a => ({
-        UO: a.uo || 'BAVGRU',
-        Matricula: a.matricula || '',
-        Colaborador: a.nome,
-        Tipo_ASO: a.tipo || 'Periódico',
-        Data_ASO: formatarDataBR(a.dataAso),
-        Vencimento: formatarDataBR(a.dataVencimento),
-        Status: obterStatusValidadeAso(a.dataVencimento).label,
-        Status_Colaborador: a.statusColab || 'ATIVO',
-        TS_Responsavel: a.tsResponsavel || '',
-        Observacao: a.observacao || '',
-        Origem: a.origem || 'Manual'
-      }));
-      XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(rows.length ? rows : [{ Info: 'Sem ASOs' }]), 'ASOs_BAVGRU');
-      XLSX.writeFile(wb, `Gestao_ASOs_BAVGRU_${new Date().toISOString().slice(0, 10)}.xlsx`);
-    }
-
-    function gerarRelatorioAsosPDF() {
-      const vigentes = obterAsosVigentesPorColaborador()
-        .map(a => ({ ...a, st: obterStatusValidadeAso(a.dataVencimento) }))
-        .sort((a, b) => (a.dataVencimento || '9999-99-99').localeCompare(b.dataVencimento || '9999-99-99'));
-      if (!vigentes.length) return alert('Nenhum ASO cadastrado.');
-      document.getElementById('modal-print-title').textContent = '📄 Relatório Oficial de ASOs - BAVGRU';
-      document.getElementById('print-area').innerHTML = `
-        <div class="border-b-2 border-vibraGreen pb-2 flex justify-between items-center">
-          <div>
-            <h2 class="text-base font-black text-vibraDark">VIBRA ENERGIA S.A. - BAVGRU</h2>
-            <p class="text-xs font-bold text-gray-800">CONTROLE DE ATESTADOS DE SAÚDE OCUPACIONAL (ASOs) — VIGENTES</p>
-          </div>
-          <div class="text-right text-xs text-gray-500">Emitido em ${new Date().toLocaleString('pt-BR')}</div>
-        </div>
-        <table class="w-full text-xs border-collapse border mt-3">
-          <thead>
-            <tr class="bg-gray-100 border-b font-bold">
-              <th class="p-1.5 border-r text-left">Colaborador</th>
-              <th class="p-1.5 border-r text-center">Tipo</th>
-              <th class="p-1.5 border-r text-center">Data ASO</th>
-              <th class="p-1.5 border-r text-center">Vencimento</th>
-              <th class="p-1.5 border-r text-center">Status</th>
-              <th class="p-1.5 text-left">Observação</th>
-            </tr>
-          </thead>
-          <tbody>
-            ${vigentes.map(a => `
-              <tr class="border-b">
-                <td class="p-1.5 border-r font-semibold">${a.nome}${a.matricula ? ` (${a.matricula})` : ''}</td>
-                <td class="p-1.5 border-r text-center">${a.tipo || 'Periódico'}</td>
-                <td class="p-1.5 border-r text-center font-mono">${formatarDataBR(a.dataAso)}</td>
-                <td class="p-1.5 border-r text-center font-mono font-bold">${formatarDataBR(a.dataVencimento)}</td>
-                <td class="p-1.5 border-r text-center">${a.st.label}</td>
-                <td class="p-1.5">${a.observacao || '-'}</td>
-              </tr>
-            `).join('')}
-          </tbody>
-        </table>
-      `;
-      document.getElementById('modal-print').classList.remove('hidden');
-      document.getElementById('modal-print').classList.add('flex');
     }
 
     function forcarAtualizacaoEstoqueBrim() {

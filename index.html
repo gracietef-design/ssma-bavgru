@@ -777,6 +777,18 @@
             <div class="bg-indigo-50 border border-indigo-200 p-2 rounded-lg"><p class="text-xs font-bold uppercase text-indigo-800">Total Registros</p><p id="aso-kpi-total" class="text-xl font-extrabold text-indigo-700">0</p></div>
           </div>
 
+          <!-- BANNER AUTOMÁTICO DE DUPLICADOS DE ASO -->
+          <div id="aso-duplicados-banner" class="hidden p-3 rounded-xl border-2 border-amber-400 bg-amber-50 text-amber-950 text-xs flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+            <div>
+              <p class="font-extrabold">🔁 <span id="aso-duplicados-texto">Nenhum registro duplicado detectado.</span></p>
+              <p class="text-[11px] text-amber-800">A exclusão mantém automaticamente o registro mais completo (priorizando anexos PDF/imagem e observações).</p>
+            </div>
+            <div class="flex flex-wrap gap-1.5 shrink-0">
+              <button type="button" onclick="verDuplicadosAso()" class="bg-amber-200 hover:bg-amber-300 text-amber-950 px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🔍 Ver Duplicados</button>
+              <button type="button" onclick="excluirDuplicadosAso()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-extrabold shadow">🗑️ Excluir Duplicados</button>
+            </div>
+          </div>
+
           <!-- FILTROS E VISÃO (VIGENTES vs HISTÓRICO) -->
           <div class="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-2">
             <input type="text" id="busca-aso" oninput="renderAsosUnidade()" placeholder="🔎 Buscar colaborador, matrícula, tipo ou observação..." class="w-full md:w-80 border rounded-lg px-3 py-1.5 text-xs bg-gray-50" />
@@ -788,6 +800,19 @@
               <button type="button" onclick="filtrarStatusAso('vencidos')" id="btn-aso-filtro-vencidos" class="px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-800">Vencidos</button>
               <button type="button" onclick="filtrarStatusAso('avencer')" id="btn-aso-filtro-avencer" class="px-2 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800">A Vencer</button>
               <button type="button" onclick="filtrarStatusAso('validos')" id="btn-aso-filtro-validos" class="px-2 py-1 text-xs font-bold rounded bg-green-100 text-green-800">Em Dia</button>
+              <button type="button" onclick="filtrarStatusAso('duplicados')" id="btn-aso-filtro-duplicados" class="px-2 py-1 text-xs font-bold rounded bg-amber-100 text-amber-900">🔁 Duplicados (<span id="aso-count-duplicados">0</span>)</button>
+              <button type="button" onclick="excluirDuplicadosAso()" class="px-2 py-1 text-xs font-bold rounded bg-red-600 hover:bg-red-700 text-white shadow" title="Identificar e excluir automaticamente registros de ASOs duplicados">🗑️ Limpar Duplicados</button>
+            </div>
+          </div>
+
+          <!-- BARRA DE AÇÕES EM MASSA (SELEÇÃO MÚLTIPLA DE ASOs) -->
+          <div id="aso-barra-selecao" class="hidden p-2.5 rounded-xl border-2 border-indigo-300 bg-indigo-50 text-indigo-950 text-xs flex flex-wrap justify-between items-center gap-2">
+            <span class="font-extrabold">☑️ <span id="aso-selecionados-count">0</span> ASO(s) selecionado(s)</span>
+            <div class="flex flex-wrap gap-1.5 items-center">
+              <button type="button" id="btn-aso-editar-selecionado" onclick="editarPrimeiroAsoSelecionado()" class="hidden bg-blue-600 hover:bg-blue-700 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold shadow">✏️ Editar Selecionado</button>
+              <button type="button" onclick="excluirAsosSelecionados()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-extrabold shadow">🗑️ Excluir Selecionados</button>
+              <button type="button" onclick="excluirTodosAsosVisiveis()" class="bg-red-900 hover:bg-red-950 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-bold">⚠️ Excluir Todos os Visíveis</button>
+              <button type="button" onclick="limparSelecaoAsos()" class="bg-gray-200 hover:bg-gray-300 text-gray-800 px-2.5 py-1.5 rounded-lg text-[11px] font-bold">Desmarcar</button>
             </div>
           </div>
 
@@ -795,6 +820,7 @@
             <table class="w-full text-left border-collapse text-xs">
               <thead class="sticky top-0 bg-gray-100 border-b font-bold z-10">
                 <tr>
+                  <th class="p-2 text-center w-8"><input type="checkbox" id="aso-check-todos" onchange="alternarSelecionarTodosAsos(this.checked)" title="Selecionar todos os ASOs visíveis" class="rounded cursor-pointer" /></th>
                   <th class="p-2">Colaborador</th>
                   <th class="p-2 text-center">Tipo</th>
                   <th class="p-2 text-center">Data ASO</th>
@@ -802,7 +828,7 @@
                   <th class="p-2 text-center">Status</th>
                   <th class="p-2">Observação / Origem</th>
                   <th class="p-2 text-center">Arquivo</th>
-                  <th class="p-2 text-right">Ação</th>
+                  <th class="p-2 text-right">Ações</th>
                 </tr>
               </thead>
               <tbody id="tabela-asos-unidade" class="divide-y"></tbody>
@@ -1094,6 +1120,80 @@
         </div>
       </div>
       <div id="print-area" class="p-4 border border-gray-300 rounded-lg text-xs space-y-3 bg-white"></div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR ASO -->
+  <div id="modal-editar-aso" class="fixed inset-0 bg-black bg-opacity-70 hidden items-center justify-center p-4 z-50" onclick="fecharModalEditarAso()">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden" onclick="event.stopPropagation()">
+      <div class="bg-indigo-800 px-4 py-3 flex justify-between items-center text-white">
+        <h3 class="font-extrabold text-sm">✏️ Editar Registro de ASO</h3>
+        <button type="button" onclick="fecharModalEditarAso()" class="text-indigo-200 hover:text-white font-bold text-base leading-none">✕</button>
+      </div>
+      <div class="p-4 space-y-3 text-xs">
+        <input type="hidden" id="edit-aso-id" />
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="sm:col-span-2">
+            <label class="block font-bold uppercase text-gray-600 mb-1">Nome do Colaborador *</label>
+            <input type="text" id="edit-aso-nome" class="w-full border rounded-lg p-2 text-xs font-semibold" />
+          </div>
+          <div>
+            <label class="block font-bold uppercase text-gray-600 mb-1">Matrícula</label>
+            <input type="text" id="edit-aso-matricula" class="w-full border rounded-lg p-2 text-xs font-mono" />
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block font-bold uppercase text-gray-600 mb-1">UO</label>
+            <input type="text" id="edit-aso-uo" class="w-full border rounded-lg p-2 text-xs uppercase" />
+          </div>
+          <div>
+            <label class="block font-bold uppercase text-gray-600 mb-1">Tipo de ASO *</label>
+            <select id="edit-aso-tipo" onchange="calcularSugestaoVencimentoEdicaoAso()" class="w-full border rounded-lg p-2 text-xs font-semibold bg-white">
+              <option value="Periódico">Periódico</option>
+              <option value="Semestral">Semestral</option>
+              <option value="Admissional">Admissional</option>
+              <option value="Retorno ao Trabalho">Retorno ao Trabalho</option>
+              <option value="Mudança de Risco">Mudança de Risco</option>
+              <option value="Demissional">Demissional</option>
+            </select>
+          </div>
+          <div>
+            <label class="block font-bold uppercase text-gray-600 mb-1">Status Colaborador</label>
+            <select id="edit-aso-status-colab" class="w-full border rounded-lg p-2 text-xs font-semibold bg-white">
+              <option value="ATIVO">ATIVO</option>
+              <option value="INATIVO">INATIVO</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div>
+            <label class="block font-bold uppercase text-gray-600 mb-1">Data do ASO *</label>
+            <input type="date" id="edit-aso-data" onchange="calcularSugestaoVencimentoEdicaoAso()" class="w-full border rounded-lg p-2 text-xs" />
+          </div>
+          <div>
+            <label class="block font-bold uppercase text-gray-600 mb-1">Vencimento *</label>
+            <input type="date" id="edit-aso-vencimento" class="w-full border rounded-lg p-2 text-xs" />
+          </div>
+        </div>
+        <div>
+          <label class="block font-bold uppercase text-gray-600 mb-1">TS Responsável</label>
+          <input type="text" id="edit-aso-ts" class="w-full border rounded-lg p-2 text-xs" />
+        </div>
+        <div>
+          <label class="block font-bold uppercase text-gray-600 mb-1">Observação</label>
+          <textarea id="edit-aso-obs" rows="2" class="w-full border rounded-lg p-2 text-xs"></textarea>
+        </div>
+        <div>
+          <label class="block font-bold uppercase text-gray-600 mb-1">Substituir / Anexar Arquivo (PDF ou Imagem — opcional)</label>
+          <input type="file" id="edit-aso-arquivo" accept=".pdf,image/*" class="w-full border rounded-lg p-1.5 text-[11px] bg-gray-50" />
+          <p id="edit-aso-arquivo-atual" class="text-[11px] text-gray-500 mt-0.5"></p>
+        </div>
+      </div>
+      <div class="bg-gray-50 px-4 py-3 flex justify-end gap-2 border-t">
+        <button type="button" onclick="fecharModalEditarAso()" class="px-3 py-1.5 rounded-lg bg-gray-200 hover:bg-gray-300 text-gray-800 text-xs font-bold">Cancelar</button>
+        <button type="button" id="btn-salvar-edicao-aso" onclick="salvarEdicaoAso()" class="px-4 py-1.5 rounded-lg bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-extrabold shadow">💾 Salvar Alterações</button>
+      </div>
     </div>
   </div>
 
@@ -1418,6 +1518,7 @@
     // --- 3. ESTADOS, CACHE INDEXEDDB E CONTROLE DE NUVEM ---
     let nuvemConectada = false;
     let ultimoErroNuvem = null;
+    let ultimoErroAso = null;
     let inicialSyncConcluida = { auditoria: false, estoque: false, colaboradores: false, toxicologico: false, logExclusoes: false, asos: false };
 
     // Mapeia o ID lógico -> chave real no Firebase (mantém compatibilidade com bancos que já têm chaves numéricas 0, 1, 2...)
@@ -1462,6 +1563,8 @@
     let asosUnidade = [];
     let filtroAsoStatus = 'todos';
     let asoModoVisao = 'vigentes';
+    let asoIdsSelecionados = new Set();
+    let asoIdsVisiveisAtuais = [];
     let asoAlertaDias = 30;
     try {
       const savedDias = parseInt(localStorage.getItem('bavgru_aso_alerta_dias') || '30', 10);
@@ -1807,15 +1910,52 @@
         return { ok: true };
       } catch (err) {
         console.error("Erro ao gravar no Firebase:", err);
+        const todasChaves = Object.keys(updatesMap);
+        const temAso = todasChaves.some(k => k.startsWith('bavgru/asos/'));
+        const chavesOutras = todasChaves.filter(k => !k.startsWith('bavgru/asos/'));
+        // Se apenas "bavgru/asos" estiver bloqueado nas Regras do Firebase, garante que EPI/Estoque/Efetivo sincronizem normalmente
+        if (err && err.code === 'PERMISSION_DENIED' && temAso && chavesOutras.length > 0) {
+          try {
+            const pacoteSemAso = {};
+            chavesOutras.forEach(k => {
+              pacoteSemAso[k] = updatesMap[k] === null ? null : limparObjetoParaFirebase(updatesMap[k]);
+            });
+            await dbNuvem.ref().update(pacoteSemAso);
+            chavesOutras.forEach(k => {
+              if (Object.prototype.hasOwnProperty.call(filaPendenteNuvem, k) && serializarValorFila(filaPendenteNuvem[k]) === enviadosJson[k]) {
+                delete filaPendenteNuvem[k];
+              }
+            });
+            todasChaves.filter(k => k.startsWith('bavgru/asos/')).forEach(k => {
+              if (!Object.prototype.hasOwnProperty.call(filaPendenteNuvem, k)) {
+                filaPendenteNuvem[k] = updatesMap[k];
+              }
+            });
+            ultimoErroNuvem = null;
+            ultimoErroAso = 'Permissão negada em "bavgru/asos" nas Regras do Firebase. Atualize as Regras do Realtime Database para liberar o nó "asos". (Os demais dados do app continuam sincronizando normalmente!)';
+            await salvarCacheIndexedDB();
+            atualizarStatusUINuvem();
+            renderAsosUnidade();
+            return { ok: false, motivo: ultimoErroAso };
+          } catch (err2) {
+            console.error("Erro ao gravar demais nós no Firebase:", err2);
+          }
+        }
         Object.entries(updatesMap).forEach(([k, v]) => {
           if (!Object.prototype.hasOwnProperty.call(filaPendenteNuvem, k)) {
             filaPendenteNuvem[k] = v;
           }
         });
         const msg = (err && err.code === 'PERMISSION_DENIED')
-          ? 'Permissão negada nas Regras do Firebase Realtime Database (verifique se a regra de teste expirou).'
+          ? (temAso && !chavesOutras.length
+            ? 'Permissão negada em "bavgru/asos" nas Regras do Firebase. Atualize as Regras do Realtime Database para liberar "asos".'
+            : 'Permissão negada nas Regras do Firebase Realtime Database (verifique se a regra de teste expirou).')
           : (err?.message || 'Falha de rede ao enviar para o Firebase.');
-        ultimoErroNuvem = msg;
+        if (temAso && !chavesOutras.length && err && err.code === 'PERMISSION_DENIED') {
+          ultimoErroAso = msg;
+        } else {
+          ultimoErroNuvem = msg;
+        }
         await salvarCacheIndexedDB();
         atualizarStatusUINuvem();
         return { ok: false, motivo: msg };
@@ -2326,6 +2466,7 @@
 
         dbNuvem.ref('bavgru/asos').on('value', snap => {
           inicialSyncConcluida.asos = true;
+          ultimoErroAso = null;
           const lista = mapearSnapshotDeduplicado(snap, fbKeys.asos, 'id');
           if (!lista.length && asosUnidade.length > 1) {
             const temFilaAso = Object.keys(filaPendenteNuvem).some(k => k.startsWith('bavgru/asos/'));
@@ -2338,8 +2479,11 @@
           renderAsosUnidade();
           executarRoboAlertasAso(false);
         }, err => {
-          ultimoErroNuvem = 'Erro ao ler ASOs do Firebase: ' + (err?.code || err?.message);
-          atualizarStatusUINuvem();
+          // Erro isolado no nó "asos" para não bloquear nem deixar vermelho o restante do app
+          ultimoErroAso = (err && err.code === 'PERMISSION_DENIED')
+            ? 'Permissão negada no nó "bavgru/asos" do Firebase. Atualize as Regras do Realtime Database para incluir "asos" com auth != null.'
+            : 'Erro ao ler ASOs do Firebase: ' + (err?.code || err?.message);
+          renderAsosUnidade();
         });
       } catch (err) {
         console.warn("Erro no listener Firebase:", err);
@@ -5636,11 +5780,233 @@
       if (!reg) return;
       if (!confirm(`Excluir o ASO de ${reg.nome} (${reg.tipo} — ${formatarDataBR(reg.dataAso)})?`)) return;
       asosUnidade = asosUnidade.filter(a => a.id !== id);
+      asoIdsSelecionados.delete(id);
       const k = fbKeys.asos[id] || chaveSeguraFirebase(id);
       delete fbKeys.asos[id];
       await gravarAlteracoesNuvem({ ['bavgru/asos/' + k]: null });
       renderAsosUnidade();
       executarRoboAlertasAso(false);
+    }
+
+    function atualizarBarraSelecaoAsos() {
+      // Remove IDs que não existem mais
+      const existentes = new Set(asosUnidade.map(a => a.id));
+      Array.from(asoIdsSelecionados).forEach(id => {
+        if (!existentes.has(id)) asoIdsSelecionados.delete(id);
+      });
+
+      const barra = document.getElementById('aso-barra-selecao');
+      const countEl = document.getElementById('aso-selecionados-count');
+      const btnEdit = document.getElementById('btn-aso-editar-selecionado');
+      const checkTodos = document.getElementById('aso-check-todos');
+
+      const totalSel = asoIdsSelecionados.size;
+      if (countEl) countEl.textContent = String(totalSel);
+      if (barra) barra.classList.toggle('hidden', totalSel === 0);
+      if (btnEdit) btnEdit.classList.toggle('hidden', totalSel !== 1);
+      if (checkTodos) {
+        checkTodos.checked = asoIdsVisiveisAtuais.length > 0 && asoIdsVisiveisAtuais.every(id => asoIdsSelecionados.has(id));
+      }
+    }
+
+    function alternarSelecaoAso(id, checked) {
+      if (checked) asoIdsSelecionados.add(id);
+      else asoIdsSelecionados.delete(id);
+      atualizarBarraSelecaoAsos();
+    }
+
+    function alternarSelecionarTodosAsos(checked) {
+      asoIdsVisiveisAtuais.forEach(id => {
+        if (checked) asoIdsSelecionados.add(id);
+        else asoIdsSelecionados.delete(id);
+      });
+      renderAsosUnidade();
+    }
+
+    function limparSelecaoAsos() {
+      asoIdsSelecionados.clear();
+      renderAsosUnidade();
+    }
+
+    async function excluirAsosSelecionados() {
+      const ids = Array.from(asoIdsSelecionados);
+      if (!ids.length) return alert('Selecione pelo menos um ASO marcando a caixa à esquerda.');
+      if (!confirm(`⚠️ Deseja realmente EXCLUIR ${ids.length} registro(s) de ASO selecionado(s)?\n\nEsta ação também removerá os registros do Firebase.`)) return;
+
+      const updates = {};
+      const removerSet = new Set(ids);
+      ids.forEach(id => {
+        const k = fbKeys.asos[id] || chaveSeguraFirebase(id);
+        delete fbKeys.asos[id];
+        updates['bavgru/asos/' + k] = null;
+      });
+      asosUnidade = asosUnidade.filter(a => !removerSet.has(a.id));
+      asoIdsSelecionados.clear();
+
+      const res = await gravarAlteracoesNuvem(updates);
+      renderAsosUnidade();
+      executarRoboAlertasAso(false);
+      alert(res.ok
+        ? `✅ ${ids.length} registro(s) de ASO excluído(s) e sincronizado(s) com o Firebase!`
+        : `⚠️ ${ids.length} registro(s) excluído(s) localmente; pendente envio ao Firebase: ${res.motivo}`);
+    }
+
+    async function excluirTodosAsosVisiveis() {
+      const ids = [...asoIdsVisiveisAtuais];
+      if (!ids.length) return alert('Não há ASOs visíveis para excluir.');
+      if (!confirm(`⚠️ ATENÇÃO: deseja EXCLUIR TODOS os ${ids.length} registro(s) de ASO exibidos pelo filtro atual?\n\nEssa opção é útil para limpar uma importação errada do SharePoint e importar novamente.`)) return;
+
+      const updates = {};
+      const removerSet = new Set(ids);
+      ids.forEach(id => {
+        const k = fbKeys.asos[id] || chaveSeguraFirebase(id);
+        delete fbKeys.asos[id];
+        updates['bavgru/asos/' + k] = null;
+      });
+      asosUnidade = asosUnidade.filter(a => !removerSet.has(a.id));
+      asoIdsSelecionados.clear();
+
+      const res = await gravarAlteracoesNuvem(updates);
+      renderAsosUnidade();
+      executarRoboAlertasAso(false);
+      alert(res.ok
+        ? `✅ ${ids.length} registro(s) excluído(s) do Firebase com sucesso!`
+        : `⚠️ ${ids.length} registro(s) excluído(s) localmente; pendente envio ao Firebase: ${res.motivo}`);
+    }
+
+    function editarPrimeiroAsoSelecionado() {
+      const primeiro = Array.from(asoIdsSelecionados)[0];
+      if (primeiro) abrirModalEditarAso(primeiro);
+    }
+
+    function abrirModalEditarAso(id) {
+      const reg = asosUnidade.find(a => a.id === id);
+      if (!reg) return;
+      document.getElementById('edit-aso-id').value = reg.id;
+      document.getElementById('edit-aso-nome').value = reg.nome || '';
+      document.getElementById('edit-aso-matricula').value = reg.matricula || '';
+      document.getElementById('edit-aso-uo').value = reg.uo || 'BAVGRU';
+      const tipoSel = document.getElementById('edit-aso-tipo');
+      if (tipoSel) {
+        const tipoAtual = reg.tipo || 'Periódico';
+        const existeOpcao = Array.from(tipoSel.options).some(o => o.value === tipoAtual);
+        if (!existeOpcao) {
+          const opt = document.createElement('option');
+          opt.value = tipoAtual;
+          opt.textContent = tipoAtual;
+          tipoSel.appendChild(opt);
+        }
+        tipoSel.value = tipoAtual;
+      }
+      document.getElementById('edit-aso-status-colab').value = (reg.statusColab || 'ATIVO').toUpperCase().includes('INATIV') ? 'INATIVO' : 'ATIVO';
+      document.getElementById('edit-aso-data').value = reg.dataAso || '';
+      document.getElementById('edit-aso-vencimento').value = reg.dataVencimento || '';
+      document.getElementById('edit-aso-ts').value = reg.tsResponsavel || '';
+      document.getElementById('edit-aso-obs').value = reg.observacao || '';
+      const arqInput = document.getElementById('edit-aso-arquivo');
+      if (arqInput) arqInput.value = '';
+      const arqAtual = document.getElementById('edit-aso-arquivo-atual');
+      if (arqAtual) {
+        arqAtual.textContent = (reg.arquivoUrl || reg.arquivoLocalId)
+          ? `Arquivo atual: ${reg.arquivoNome || 'Anexo salvo'} (${reg.arquivoUrl ? 'Nuvem' : 'Local'}) — deixe vazio para manter.`
+          : 'Nenhum arquivo anexado ainda.';
+      }
+      const modal = document.getElementById('modal-editar-aso');
+      if (modal) { modal.classList.remove('hidden'); modal.classList.add('flex'); }
+    }
+
+    function fecharModalEditarAso() {
+      const modal = document.getElementById('modal-editar-aso');
+      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+    }
+
+    function calcularSugestaoVencimentoEdicaoAso() {
+      const dtEx = document.getElementById('edit-aso-data')?.value;
+      const tipo = document.getElementById('edit-aso-tipo')?.value || 'Periódico';
+      const vencEl = document.getElementById('edit-aso-vencimento');
+      if (!dtEx || !vencEl) return;
+      const meses = tipo.toLowerCase().includes('semestral') ? 6 : 12;
+      vencEl.value = somarMesesDataISO(dtEx, meses);
+    }
+
+    async function salvarEdicaoAso() {
+      const id = document.getElementById('edit-aso-id')?.value;
+      const reg = asosUnidade.find(a => a.id === id);
+      if (!reg) return;
+
+      const nome = (document.getElementById('edit-aso-nome')?.value || '').trim();
+      const matricula = (document.getElementById('edit-aso-matricula')?.value || '').trim();
+      const uo = (document.getElementById('edit-aso-uo')?.value || 'BAVGRU').trim().toUpperCase();
+      const tipo = document.getElementById('edit-aso-tipo')?.value || 'Periódico';
+      const statusColab = document.getElementById('edit-aso-status-colab')?.value || 'ATIVO';
+      const dataAso = document.getElementById('edit-aso-data')?.value || '';
+      const dataVencimento = document.getElementById('edit-aso-vencimento')?.value || '';
+      const tsResponsavel = (document.getElementById('edit-aso-ts')?.value || '').trim();
+      const observacao = (document.getElementById('edit-aso-obs')?.value || '').trim();
+      const arqInput = document.getElementById('edit-aso-arquivo');
+      const arquivo = arqInput?.files && arqInput.files[0];
+
+      if (!nome) return alert('Informe o nome do colaborador.');
+      if (!dataAso || !dataVencimento) return alert('Informe a Data do ASO e o Vencimento.');
+
+      const btn = document.getElementById('btn-salvar-edicao-aso');
+      if (btn) { btn.disabled = true; btn.textContent = '⏳ Salvando...'; }
+
+      try {
+        if (arquivo) {
+          if (arquivo.size > 15 * 1024 * 1024) {
+            return alert('O arquivo excede o limite de 15 MB.');
+          }
+          const dataUrl = await lerArquivoComoDataUrl(arquivo);
+          const localId = 'aso_arq_' + reg.id;
+          await idbSet(localId, { nome: arquivo.name, tipo: arquivo.type || 'application/pdf', dataUrl });
+          reg.arquivoNome = arquivo.name;
+          reg.arquivoLocalId = localId;
+
+          if (storageNuvem && navigator.onLine) {
+            try {
+              const nomeSeg = String(arquivo.name || 'aso.pdf').replace(/[^a-zA-Z0-9._-]/g, '_');
+              const ref = storageNuvem.ref(`bavgru/asos/${reg.id}/${nomeSeg}`);
+              await Promise.race([
+                ref.put(arquivo, { contentType: arquivo.type || 'application/pdf' }),
+                new Promise((_, rej) => setTimeout(() => rej(new Error('Timeout no upload para Storage')), 15000))
+              ]);
+              reg.arquivoUrl = await ref.getDownloadURL();
+            } catch (e) {
+              console.warn('Anexo atualizado apenas no IndexedDB:', e?.code || e?.message);
+            }
+          }
+        }
+
+        const colab = colaboradores.find(c =>
+          (matricula && String(c.matricula) === String(matricula)) ||
+          normalizarTextoAso(c.nome) === normalizarTextoAso(nome)
+        );
+        reg.nome = nome;
+        reg.matricula = matricula || (colab ? colab.matricula : '');
+        reg.colabId = colab ? colab.id : (reg.colabId || '');
+        reg.uo = uo || 'BAVGRU';
+        reg.tipo = tipo;
+        reg.statusColab = statusColab;
+        reg.dataAso = dataAso;
+        reg.dataVencimento = dataVencimento;
+        reg.tsResponsavel = tsResponsavel;
+        reg.observacao = observacao;
+        reg.atualizadoEm = Date.now();
+
+        const k = fbKeys.asos[reg.id] || chaveSeguraFirebase(reg.id);
+        fbKeys.asos[reg.id] = k;
+        const res = await gravarAlteracoesNuvem({ ['bavgru/asos/' + k]: reg });
+
+        fecharModalEditarAso();
+        renderAsosUnidade();
+        executarRoboAlertasAso(false);
+        alert(res.ok
+          ? `✅ ASO de ${reg.nome} atualizado e salvo no Firebase!`
+          : `⚠️ ASO atualizado localmente; pendente envio ao Firebase: ${res.motivo}`);
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '💾 Salvar Alterações'; }
+      }
     }
 
     function alternarVisaoAso(modo) {
@@ -5652,15 +6018,125 @@
       renderAsosUnidade();
     }
 
+    function chaveDuplicidadeAso(a) {
+      return `${normalizarTextoAso(a.nome)}|${a.dataAso || ''}|${normalizarTextoAso(a.tipo || 'Periódico')}`;
+    }
+
+    function pontuarRegistroAso(a) {
+      let score = 0;
+      if (a.arquivoUrl) score += 100;
+      if (a.arquivoLocalId) score += 50;
+      if (a.observacao) score += 10;
+      if (a.matricula) score += 5;
+      if (a.tsResponsavel) score += 3;
+      if (a.dataVencimento) score += 2;
+      if (a.origem === 'Manual') score += 1;
+      return score;
+    }
+
+    function detectarDuplicadosAso() {
+      const mapa = new Map();
+      asosUnidade.forEach(a => {
+        if (!a) return;
+        const ch = chaveDuplicidadeAso(a);
+        if (!mapa.has(ch)) mapa.set(ch, []);
+        mapa.get(ch).push(a);
+      });
+
+      const grupos = [];
+      const idsDuplicados = new Set();
+      const idsRemover = new Set();
+      const idsManter = new Set();
+
+      mapa.forEach(lista => {
+        if (lista.length <= 1) return;
+        const ordenados = [...lista].sort((a, b) => {
+          const diff = pontuarRegistroAso(b) - pontuarRegistroAso(a);
+          if (diff !== 0) return diff;
+          return (a.criadoEm || 0) - (b.criadoEm || 0);
+        });
+        const principal = ordenados[0];
+        const extras = ordenados.slice(1);
+        idsManter.add(principal.id);
+        lista.forEach(x => idsDuplicados.add(x.id));
+        extras.forEach(x => idsRemover.add(x.id));
+        grupos.push({ principal, extras, total: lista.length });
+      });
+
+      return { grupos, idsDuplicados, idsRemover, idsManter };
+    }
+
+    function atualizarBannerDuplicadosAso(infoDup) {
+      const info = infoDup || detectarDuplicadosAso();
+      const banner = document.getElementById('aso-duplicados-banner');
+      const txt = document.getElementById('aso-duplicados-texto');
+      const badgeCount = document.getElementById('aso-count-duplicados');
+      if (badgeCount) badgeCount.textContent = String(info.idsRemover.size);
+      if (!banner || !txt) return;
+      if (info.idsRemover.size > 0) {
+        txt.textContent = `${info.idsRemover.size} registro(s) duplicado(s) identificado(s) em ${info.grupos.length} grupo(s) (mesmo colaborador, tipo e data do ASO).`;
+        banner.classList.remove('hidden');
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function verDuplicadosAso() {
+      const info = detectarDuplicadosAso();
+      if (!info.idsRemover.size) {
+        return alert('✅ Nenhum registro de ASO duplicado foi encontrado!');
+      }
+      asoModoVisao = 'historico';
+      const bV = document.getElementById('btn-aso-visao-vigentes');
+      const bH = document.getElementById('btn-aso-visao-historico');
+      if (bV) bV.className = 'px-2.5 py-1 text-xs font-bold rounded bg-gray-200 text-gray-700';
+      if (bH) bH.className = 'px-2.5 py-1 text-xs font-extrabold rounded bg-indigo-700 text-white';
+      filtrarStatusAso('duplicados');
+    }
+
+    async function excluirDuplicadosAso() {
+      const info = detectarDuplicadosAso();
+      if (!info.idsRemover.size) {
+        return alert('✅ Nenhum registro de ASO duplicado encontrado para excluir.');
+      }
+
+      const amostra = info.grupos.slice(0, 8)
+        .map(g => `• ${g.principal.nome} | ${g.principal.tipo || 'Periódico'} | ${formatarDataBR(g.principal.dataAso)} (manter 1, excluir ${g.extras.length})`)
+        .join('\n');
+      const mais = info.grupos.length > 8 ? `\n... e mais ${info.grupos.length - 8} grupo(s).` : '';
+
+      if (!confirm(`Foram encontrados ${info.idsRemover.size} ASO(s) duplicado(s) em ${info.grupos.length} grupo(s):\n\n${amostra}${mais}\n\nO sistema manterá automaticamente o registro mais completo (priorizando anexos PDF/imagem e observações).\n\nDeseja excluir os duplicados agora?`)) {
+        return;
+      }
+
+      const updates = {};
+      info.idsRemover.forEach(id => {
+        const k = fbKeys.asos[id] || chaveSeguraFirebase(id);
+        delete fbKeys.asos[id];
+        updates['bavgru/asos/' + k] = null;
+      });
+      asosUnidade = asosUnidade.filter(a => !info.idsRemover.has(a.id));
+
+      const res = await gravarAlteracoesNuvem(updates);
+      if (filtroAsoStatus === 'duplicados') filtroAsoStatus = 'todos';
+      renderAsosUnidade();
+      executarRoboAlertasAso(false);
+      alert(res.ok
+        ? `✅ ${info.idsRemover.size} registro(s) duplicado(s) excluído(s) e sincronizado(s) com o Firebase!`
+        : `⚠️ ${info.idsRemover.size} duplicado(s) removido(s) localmente; pendente envio ao Firebase: ${res.motivo}`);
+    }
+
     function filtrarStatusAso(st) {
       filtroAsoStatus = st;
-      ['todos', 'vencidos', 'avencer', 'validos'].forEach(t => {
+      if (st === 'duplicados') asoModoVisao = 'historico';
+      ['todos', 'vencidos', 'avencer', 'validos', 'duplicados'].forEach(t => {
         const btn = document.getElementById('btn-aso-filtro-' + t);
         if (!btn) return;
         if (t === st) btn.className = 'px-2 py-1 text-xs font-extrabold rounded bg-gray-800 text-white';
         else if (t === 'vencidos') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-red-100 text-red-800';
         else if (t === 'avencer') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800';
         else if (t === 'validos') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-green-100 text-green-800';
+        else if (t === 'duplicados') btn.className = 'px-2 py-1 text-xs font-bold rounded bg-amber-100 text-amber-900';
         else btn.className = 'px-2 py-1 text-xs font-bold rounded bg-gray-200 text-gray-700';
       });
       renderAsosUnidade();
@@ -5669,6 +6145,8 @@
     function renderAsosUnidade() {
       const tbody = document.getElementById('tabela-asos-unidade');
       const vigentes = obterAsosVigentesPorColaborador();
+      const infoDup = detectarDuplicadosAso();
+      atualizarBannerDuplicadosAso(infoDup);
 
       let validos = 0, avencer = 0, vencidos = 0;
       vigentes.forEach(a => {
@@ -5703,19 +6181,33 @@
       if (filtroAsoStatus === 'vencidos') base = base.filter(a => a.st.codigo === 'vencido');
       else if (filtroAsoStatus === 'avencer') base = base.filter(a => a.st.codigo === 'avencer');
       else if (filtroAsoStatus === 'validos') base = base.filter(a => a.st.codigo === 'valido');
+      else if (filtroAsoStatus === 'duplicados') base = base.filter(a => infoDup.idsDuplicados.has(a.id));
 
-      base.sort((a, b) => (a.dataVencimento || '9999-99-99').localeCompare(b.dataVencimento || '9999-99-99'));
+      if (filtroAsoStatus === 'duplicados') {
+        base.sort((a, b) => chaveDuplicidadeAso(a).localeCompare(chaveDuplicidadeAso(b)));
+      } else {
+        base.sort((a, b) => (a.dataVencimento || '9999-99-99').localeCompare(b.dataVencimento || '9999-99-99'));
+      }
+
+      asoIdsVisiveisAtuais = base.map(a => a.id);
 
       tbody.innerHTML = base.length ? base.map(a => {
         const inativo = (a.statusColab || 'ATIVO').toUpperCase().includes('INATIV');
+        const marcado = asoIdsSelecionados.has(a.id);
+        const ehDupRemover = infoDup.idsRemover.has(a.id);
+        const ehDupManter = infoDup.idsManter.has(a.id);
+        const tagDup = ehDupRemover
+          ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-red-100 text-red-800 text-[10px] font-bold">🔁 Duplicado (excluir)</span>'
+          : (ehDupManter ? '<span class="ml-1 px-1.5 py-0.5 rounded bg-green-100 text-green-800 text-[10px] font-bold">✔ Principal (manter)</span>' : '');
         const temArq = Boolean(a.arquivoUrl || a.arquivoLocalId);
         const arqTag = temArq
           ? `<button type="button" onclick="visualizarArquivoAso('${a.id}')" class="px-2 py-0.5 rounded bg-indigo-100 text-indigo-800 hover:bg-indigo-200 font-bold text-[11px]" title="${a.arquivoNome || 'Abrir ASO'}">${a.arquivoUrl ? '☁️ Abrir' : '💾 Abrir'}</button>`
           : '<span class="text-gray-300">—</span>';
         return `
-          <tr class="border-b hover:bg-gray-50 ${inativo ? 'opacity-60 bg-gray-50' : ''}">
+          <tr class="border-b hover:bg-gray-50 ${marcado ? 'bg-indigo-50' : (ehDupRemover ? 'bg-amber-50' : (inativo ? 'opacity-60 bg-gray-50' : ''))}">
+            <td class="p-2 text-center"><input type="checkbox" ${marcado ? 'checked' : ''} onchange="alternarSelecaoAso('${a.id}', this.checked)" class="rounded cursor-pointer" /></td>
             <td class="p-2">
-              <div class="font-semibold text-gray-900">${a.nome} ${inativo ? '<span class="text-[10px] text-red-700 font-bold">(Inativo)</span>' : ''}</div>
+              <div class="font-semibold text-gray-900">${a.nome} ${inativo ? '<span class="text-[10px] text-red-700 font-bold">(Inativo)</span>' : ''}${tagDup}</div>
               ${a.matricula ? `<div class="text-[10px] text-gray-500 font-mono">Mat.: ${a.matricula}</div>` : ''}
             </td>
             <td class="p-2 text-center font-semibold">${a.tipo || 'Periódico'}</td>
@@ -5727,10 +6219,26 @@
               <div class="text-[10px] text-gray-400">${a.origem || 'Manual'}${a.uo ? ' • ' + a.uo : ''}</div>
             </td>
             <td class="p-2 text-center">${arqTag}</td>
-            <td class="p-2 text-right"><button type="button" onclick="removerAsoUnidade('${a.id}')" class="text-red-600 hover:underline font-bold text-xs" title="Excluir ASO">🗑️</button></td>
+            <td class="p-2 text-right whitespace-nowrap space-x-1">
+              <button type="button" onclick="abrirModalEditarAso('${a.id}')" class="text-blue-700 hover:underline font-bold text-xs" title="Editar ASO">✏️</button>
+              <button type="button" onclick="removerAsoUnidade('${a.id}')" class="text-red-600 hover:underline font-bold text-xs" title="Excluir ASO">🗑️</button>
+            </td>
           </tr>
         `;
-      }).join('') : `<tr><td colspan="8" class="p-4 text-center text-gray-400 italic">Nenhum ASO encontrado para o filtro selecionado.</td></tr>`;
+      }).join('') : `<tr><td colspan="9" class="p-4 text-center text-gray-400 italic">Nenhum ASO encontrado para o filtro selecionado.</td></tr>`;
+
+      atualizarBarraSelecaoAsos();
+
+      const statusMsgEl = document.getElementById('aso-status-msg');
+      if (statusMsgEl) {
+        if (ultimoErroAso) {
+          statusMsgEl.className = 'text-[11px] font-bold text-red-700 bg-red-50 border border-red-300 rounded-lg p-2';
+          statusMsgEl.textContent = '⚠️ ' + ultimoErroAso;
+        } else {
+          statusMsgEl.className = 'text-[11px] text-gray-500';
+          statusMsgEl.textContent = 'Anexos de ASO são enviados para o Firebase Storage (quando disponível) e mantidos em cache seguro neste aparelho (IndexedDB). Dados sincronizados em bavgru/asos no Firebase.';
+        }
+      }
     }
 
     async function importarAsosSharePoint(event) {

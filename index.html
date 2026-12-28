@@ -785,6 +785,7 @@
             </div>
             <div class="flex flex-wrap gap-1.5 shrink-0">
               <button type="button" onclick="verDuplicadosAso()" class="bg-amber-200 hover:bg-amber-300 text-amber-950 px-2.5 py-1.5 rounded-lg text-[11px] font-bold">🔍 Ver Duplicados</button>
+              <button type="button" onclick="corrigirTiposEDuplicadosAsos()" class="bg-indigo-700 hover:bg-indigo-800 text-white px-2.5 py-1.5 rounded-lg text-[11px] font-extrabold shadow" title="Converte tipos com data errada (GMT/YYYY-MM-DD) para Semestral/Periódico e remove duplicados">🧹 Corrigir Tipos e Duplicados</button>
               <button type="button" onclick="excluirDuplicadosAso()" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-extrabold shadow">🗑️ Excluir Duplicados</button>
             </div>
           </div>
@@ -801,6 +802,7 @@
               <button type="button" onclick="filtrarStatusAso('avencer')" id="btn-aso-filtro-avencer" class="px-2 py-1 text-xs font-bold rounded bg-yellow-100 text-yellow-800">A Vencer</button>
               <button type="button" onclick="filtrarStatusAso('validos')" id="btn-aso-filtro-validos" class="px-2 py-1 text-xs font-bold rounded bg-green-100 text-green-800">Em Dia</button>
               <button type="button" onclick="filtrarStatusAso('duplicados')" id="btn-aso-filtro-duplicados" class="px-2 py-1 text-xs font-bold rounded bg-amber-100 text-amber-900">🔁 Duplicados (<span id="aso-count-duplicados">0</span>)</button>
+              <button type="button" onclick="corrigirTiposEDuplicadosAsos()" class="px-2 py-1 text-xs font-bold rounded bg-indigo-700 hover:bg-indigo-800 text-white shadow" title="Corrige tipos de ASO com datas erradas (GMT/YYYY-MM-DD) e apaga duplicados no Firebase">🧹 Corrigir Tipos</button>
               <button type="button" onclick="excluirDuplicadosAso()" class="px-2 py-1 text-xs font-bold rounded bg-red-600 hover:bg-red-700 text-white shadow" title="Identificar e excluir automaticamente registros de ASOs duplicados">🗑️ Limpar Duplicados</button>
             </div>
           </div>
@@ -6018,20 +6020,86 @@
       renderAsosUnidade();
     }
 
+    function tipoAsoPareceData(tipoRaw) {
+      const s = String(tipoRaw || '').trim();
+      if (!s) return true;
+      if (/^\d{4}-\d{2}-\d{2}/.test(s)) return true;
+      if (/^\d{1,2}\/\d{1,2}\/\d{2,4}/.test(s)) return true;
+      if (/GMT[-+]\d{4}|Horário Padrão|^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s+[A-Z][a-z]{2}\s+\d{1,2}\s+\d{4}/i.test(s)) return true;
+      return false;
+    }
+
+    function normalizarTipoAso(tipoRaw, dataAso, dataVenc) {
+      const s = String(tipoRaw || '').trim();
+      if (s && !tipoAsoPareceData(s)) return s;
+      if (dataAso && dataVenc && /^\d{4}-\d{2}-\d{2}$/.test(dataAso) && /^\d{4}-\d{2}-\d{2}$/.test(dataVenc)) {
+        const [y1, m1, d1] = dataAso.split('-').map(Number);
+        const [y2, m2, d2] = dataVenc.split('-').map(Number);
+        const dias = Math.round((new Date(y2, m2 - 1, d2) - new Date(y1, m1 - 1, d1)) / 86400000);
+        if (dias > 0 && dias <= 240) return 'Semestral';
+      }
+      return 'Periódico';
+    }
+
     function chaveDuplicidadeAso(a) {
-      return `${normalizarTextoAso(a.nome)}|${a.dataAso || ''}|${normalizarTextoAso(a.tipo || 'Periódico')}`;
+      return `${normalizarTextoAso(a.nome)}|${a.dataAso || ''}|${a.dataVencimento || ''}`;
     }
 
     function pontuarRegistroAso(a) {
       let score = 0;
       if (a.arquivoUrl) score += 100;
       if (a.arquivoLocalId) score += 50;
+      if (a.tipo && !tipoAsoPareceData(a.tipo)) score += 25;
+      else score -= 50;
       if (a.observacao) score += 10;
       if (a.matricula) score += 5;
       if (a.tsResponsavel) score += 3;
       if (a.dataVencimento) score += 2;
       if (a.origem === 'Manual') score += 1;
       return score;
+    }
+
+    async function corrigirTiposEDuplicadosAsos() {
+      if (!asosUnidade.length) return alert('Nenhum ASO cadastrado.');
+      let tiposCorrigidos = 0;
+      const preview = asosUnidade.map(a => {
+        const tipoLimpo = normalizarTipoAso(a.tipo, a.dataAso, a.dataVencimento);
+        if (tipoLimpo !== a.tipo) tiposCorrigidos++;
+        return { ...a, tipo: tipoLimpo };
+      });
+      const infoDup = detectarDuplicadosAso();
+      if (!tiposCorrigidos && !infoDup.idsRemover.size) {
+        return alert('✅ Todos os ASOs já estão com Tipo correto e sem duplicados!');
+      }
+      if (!confirm(`Limpeza inteligente de ASOs:\n\n• Tipos com data errada que serão corrigidos (para Semestral/Periódico): ${tiposCorrigidos}\n• Registros duplicados que serão excluídos: ${infoDup.idsRemover.size} (em ${infoDup.grupos.length} grupo(s))\n\nO registro mais completo de cada ASO (com anexo/observação) será mantido.\n\nAplicar agora e salvar no Firebase?`)) {
+        return;
+      }
+
+      const updates = {};
+      infoDup.idsRemover.forEach(id => {
+        const k = fbKeys.asos[id] || chaveSeguraFirebase(id);
+        delete fbKeys.asos[id];
+        updates['bavgru/asos/' + k] = null;
+      });
+      const manter = preview.filter(a => !infoDup.idsRemover.has(a.id));
+      manter.forEach(a => {
+        const orig = asosUnidade.find(x => x.id === a.id);
+        if (orig && orig.tipo !== a.tipo) {
+          const k = fbKeys.asos[a.id] || chaveSeguraFirebase(a.id);
+          fbKeys.asos[a.id] = k;
+          updates['bavgru/asos/' + k] = a;
+        }
+      });
+      asosUnidade = manter;
+      asoIdsSelecionados.clear();
+      if (filtroAsoStatus === 'duplicados') filtroAsoStatus = 'todos';
+
+      const res = await gravarAlteracoesNuvem(updates);
+      renderAsosUnidade();
+      executarRoboAlertasAso(false);
+      alert(res.ok
+        ? `✅ Concluído e salvo no Firebase!\n\n• Tipos corrigidos: ${tiposCorrigidos}\n• Duplicados excluídos: ${infoDup.idsRemover.size}\n• Total limpo agora: ${asosUnidade.length}`
+        : `⚠️ Aplicado localmente; pendente envio ao Firebase: ${res.motivo}`);
     }
 
     function detectarDuplicadosAso() {
@@ -6257,16 +6325,27 @@
         const rows = XLSX.utils.sheet_to_json(sheet, { defval: '' });
         if (!rows.length) return alert('Planilha vazia.');
 
-        const pegarCol = (obj, candidatas) => {
+        const pegarCol = (obj, candidatas, excluirTermos = []) => {
           const keys = Object.keys(obj);
+          const keysFiltradas = excluirTermos.length
+            ? keys.filter(key => !excluirTermos.some(ex => normalizarTextoAso(key).includes(normalizarTextoAso(ex))))
+            : keys;
+          // 1º tenta correspondência exata do cabeçalho (evita confundir "DATA DO ASO" com "ASO")
           for (const cand of candidatas) {
-            const k = keys.find(key => normalizarTextoAso(key).includes(normalizarTextoAso(cand)));
+            const cNorm = normalizarTextoAso(cand);
+            const k = keysFiltradas.find(key => normalizarTextoAso(key) === cNorm);
+            if (k !== undefined && obj[k] !== '') return obj[k];
+          }
+          // 2º tenta correspondência parcial segura
+          for (const cand of candidatas) {
+            const cNorm = normalizarTextoAso(cand);
+            const k = keysFiltradas.find(key => normalizarTextoAso(key).includes(cNorm));
             if (k !== undefined && obj[k] !== '') return obj[k];
           }
           return '';
         };
 
-        const existentes = new Set(asosUnidade.map(a => `${normalizarTextoAso(a.nome)}|${a.dataAso}|${normalizarTextoAso(a.tipo || 'Periódico')}`));
+        const existentes = new Set(asosUnidade.map(a => chaveDuplicidadeAso(a)));
         const colabsByNome = new Map(colaboradores.map(c => [normalizarTextoAso(c.nome), c]));
         const updates = {};
         let importados = 0, duplicados = 0, outrasUos = 0, semData = 0;
@@ -6280,15 +6359,16 @@
           const nome = String(pegarCol(row, ['empregados', 'nome do contratado', 'colaborador', 'nome', 'funcionario']) || '').trim();
           if (!nome) return;
 
-          const dataAso = parseDataPlanilhaAso(pegarCol(row, ['data do aso', 'data aso', 'data exame', 'realizacao', 'data']));
+          const dataAso = parseDataPlanilhaAso(pegarCol(row, ['data do aso', 'data_aso', 'data aso', 'data exame', 'realizacao', 'data']));
           let dataVenc = parseDataPlanilhaAso(pegarCol(row, ['vencimento estimado', 'vencimento', 'validade']));
-          const tipo = String(pegarCol(row, ['aso', 'tipo']) || 'Periódico').trim() || 'Periódico';
+          const tipoRaw = pegarCol(row, ['tipo_aso', 'tipo de aso', 'tipo aso', 'aso', 'tipo'], ['data', 'status', 'vencimento', 'validade', 'item']);
+          const tipo = normalizarTipoAso(tipoRaw, dataAso, dataVenc);
           if (!dataAso && !dataVenc) { semData++; return; }
           if (dataAso && !dataVenc) {
             dataVenc = somarMesesDataISO(dataAso, normalizarTextoAso(tipo).includes('semestral') ? 6 : 12);
           }
 
-          const dedupKey = `${normalizarTextoAso(nome)}|${dataAso}|${normalizarTextoAso(tipo)}`;
+          const dedupKey = `${normalizarTextoAso(nome)}|${dataAso || ''}|${dataVenc || ''}`;
           if (existentes.has(dedupKey)) { duplicados++; return; }
           existentes.add(dedupKey);
 

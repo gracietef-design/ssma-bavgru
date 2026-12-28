@@ -1,180 +1,41 @@
-Conversation Log
-edite esse excel para que eu suba no app pois quando subi deu erro e nao salvou as informações sobre inspeção de cintos 
-
-Pronto! Identifiquei por que a planilha de inspeção de cintos (cinto_trava_quedas.xlsx / aba query (53)) falhava e perdia dados ao importar, gerei a planilha limpa e também corrigi o importador no index.html.
-
-Arquivos prontos
-Planilha limpa (pronta para importar): Inspecoes_Cinto_BAVGRU_LIMPO.csv
-App atualizado (com todas as correções anteriores + novo importador de cintos): index.html
-Por que estava dando erro / perdendo informações
-Nomes de colunas diferentes: o app antigo procurava Data e Status, mas o SharePoint exporta Data do Checklist e não traz coluna Status.
-Datas substituídas pela data de hoje: o Excel do SharePoint guarda as datas como número serial (formato americano M/D/YYYY). O app antigo não convertia isso, gravava todas as linhas com a data atual e colocava o mês errado em dataReferencia.
-Checklist e Não Conforme ignorados: o app descartava as 11 perguntas (respostasChecklist: []) e importava todas as linhas como APROVADO PARA USO — inclusive as 35 linhas com Não Conforme.
-Matrícula e função vazias: ficavam todas como 000000 e OPERADOR DE ABASTECIMENTO.
-JSON de foto interna do SharePoint: a coluna Foto do Colaborador Executante traz metadados JSON (não é a imagem em si), que foram removidos na limpeza.
-Resumo do tratamento em Inspecoes_Cinto_BAVGRU_LIMPO.csv
-220 linhas originais → 217 registros únicos (separador ;, UTF-8, datas em DD/MM/YYYY):
-Maio/2026 (2026-05): 59 registros (59 aprovados)
-Junho/2026 (2026-06): 45 registros (45 aprovados)
-Julho/2026 (2026-07): 38 registros (36 aprovados, 2 interditados)
-Agosto/2026 (2026-08): 35 registros (2 aprovados, 33 interditados)
-Setembro/2026 (2026-09): 40 registros (40 aprovados)
-Totais: 182 APROVADO PARA USO | 35 INTERDITADO / SUBSTITUIR
-Duplicatas tratadas (3 linhas removidas na mesma data, sem foto):
-Bruno Evangelista Cerqueira (30/07/2026): duas linhas idênticas aprovadas → mantida 1.
-Gabriel Luiz de Souza Spedini (31/07/2026): duas linhas idênticas aprovadas → mantida 1.
-Cleber Ricardo Ribeiro (30/07/2026): uma aprovada e outra com Não Conforme no talabarte → mantida a linha com Não Conforme (para não ocultar a pendência de segurança).
-Matrícula e função preenchidas automaticamente a partir da base de 121 colaboradores do app.
-4 nomes não encontrados na base padrão (deixados com matrícula em branco — se estiverem no Firebase, o novo importador preenche automaticamente):
-Luciano Santos de Morais (11/05/2026)
-Denilson de Oliveira Martins (11/05/2026)
-Leandro Eufrauzino Pereira (12/05/2026)
-Viniscios da Silva Ruas (25/09/2026)
-Pontos de atenção mantidos como estavam na origem (para você conferir):
-Todas as 35 inspeções INTERDITADO / SUBSTITUIR têm os itens 1–8 do cinto como Conforme e todos os 3 itens de talabarte (Q9, Q10 e Q11) marcados como Não Conforme (30/07, 25/08 e 26/08). Vale confirmar se houve erro de preenchimento no formulário do SharePoint ou se esses talabartes foram mesmo interditados.
-C.A.s fora do padrão 35191 (mantidos originais e sinalizados na coluna Observacoes):
-Norman Tadao de Morais Mori (25/06/2026): 36191
-Antonio Norival Ribeiro (25/06/2026): 36191
-Alex Silverio dos Santos (25/06/2026): 35151
-Sandro Ruiz Belini (30/07/2026): 35195
-Gilvan Barbosa Castro (30/07/2026): 351991
-O que foi corrigido no index.html
-importarInspecoesSharePoint agora aceita tanto o Inspecoes_Cinto_BAVGRU_LIMPO.csv quanto planilhas brutas futuras exportadas do SharePoint (.xlsx, .xls ou .csv).
-Converte datas seriais do Excel, DD/MM/YYYY, YYYY-MM-DD e M/D/YYYY sem trocar o mês nem substituir pela data de hoje, gravando o dataReferencia (AAAA-MM) correto para a aba Pendências.
-Cruza automaticamente nome/matrícula com o efetivo carregado do Firebase.
-Salva as 11 respostas do Anexo C, observacoes e proximaInspecao, e exibe tudo isso no Comprovante / PDF.
-Ignora duplicatas se você reenviar o mesmo arquivo e limpa o campo de upload mesmo em caso de erro.
-Nenhum dado existente no Firebase é apagado ou alterado.
-Como subir e importar
-Acesse https://github.com/gracietef-design/ssma-bavgru/upload/main e envie o index.html atualizado.
-Aguarde ~1 minuto, abra o app e aperte Ctrl + F5.
-Vá na aba Inspeção Cinto → clique em 📥 Importar do SharePoint / Excel → selecione Inspecoes_Cinto_BAVGRU_LIMPO.csv.
-Ao final aparecerá o resumo com 217 importadas (182 aprovadas / 35 interditadas).
-
-Observação: o index.html também inclui a correção anterior do botão Agora Não / ✕ do banner de instalação do aplicativo e a remoção completa do módulo de ASOs. Se quiser, depois de importar, baixe um backup em Admin → Baixar Backup Mensal Completo (.json).
-
-onde eu acho para excluir o controle de asos e o aso bavgru 
-
-Na tela do seu print, o botão de excluir não fica no perfil — ele fica dentro de cada repositório, na aba Settings.
-
-Faça um de cada vez (não toque no ssma-bavgru!):
-
-1. Excluir controle-asos
-Clique em controle-asos na sua tela (ou abra direto: https://github.com/gracietef-design/controle-asos/settings).
-Se abriu o repositório, clique na aba Settings (no menu superior, à direita, ícone de engrenagem ⚙️).
-Role a página até o final, até a caixa vermelha Danger Zone.
-Clique em Delete this repository.
-Clique em I want to delete this repository.
-Clique em I have read and understand these effects.
-Digite exatamente: gracietef-design/controle-asos
-Clique em Delete this repository (se pedir senha ou código de verificação, confirme).
-2. Excluir aso-bavgru
-Clique em aso-bavgru na sua tela (ou abra direto: https://github.com/gracietef-design/aso-bavgru/settings).
-Vá até Settings → role até o final (Danger Zone) → clique em Delete this repository.
-Confirme os dois passos (I want to delete this repository → I have read and understand these effects).
-Digite exatamente: gracietef-design/aso-bavgru
-Clique em Delete this repository.
-
-Atenção: a exclusão é permanente e apaga todo o código desses dois repositórios. Deixe ssma-bavgru intacto, pois é o seu app de EPIs e inspeções.
-
-apareeceu assim 
-
-É isso mesmo, você chegou na última etapa!
-
-Copie e cole exatamente isto na caixa azul (sem aspas e sem espaço no final):
-gracietef-design/controle-asos
-O botão Delete this repository vai ficar vermelho — clique nele para excluir.
-
-Depois, repita o mesmo processo em aso-bavgru:
-
-Abra https://github.com/gracietef-design/aso-bavgru/settings
-Na caixa final, digite exatamente:
-gracietef-design/aso-bavgru
-Clique em Delete this repository.
-a listagem de inspeção de cinto que te mandei coloque os itens do talabarte como não aplicavel , tem como colocar a foto que estav a no sharepoint junto, e me de opção no index para selecionar e excluir mais de uma vistoria por vez 
-a listagem de inspeção de cinto que te mandei coloque os itens do talabarte como não aplicavel , tem como colocar a foto que estav a no sharepoint junto, e me de opção no index para selecionar e excluir mais de uma vistoria por vez 
-
-Pronto! Já atualizei os dois arquivos conforme você pediu:
-
-Planilha pronta com todos os itens de talabarte como Não Aplicável: Inspecoes_Cinto_BAVGRU_LIMPO.csv
-Código do app com seleção e exclusão em massa de vistorias: index.html
-1. Itens do Talabarte → Não Aplicável
-Nas 217 inspeções do arquivo Inspecoes_Cinto_BAVGRU_LIMPO.csv, as 3 perguntas do talabarte (Q9, Q10 e Q11) agora estão todas como Não Aplicável.
-Como todos os itens do cinto (Q1 a Q8) estão Conforme, todas as 217 inspeções ficaram com status APROVADO PARA USO.
-2. Sobre as fotos do SharePoint
-Por que não vieram pelo Excel: quando o SharePoint exporta uma lista para Excel (cinto_trava_quedas.xlsx), ele não embute o arquivo de imagem dentro da planilha — ele grava apenas um texto interno como {"fileName":"Reserved_ImageAttachment_..."} (sem a imagem e sem o link público).
-Além disso, mesmo com o link direto do SharePoint da Vibra, os anexos ficam protegidos pelo login corporativo Microsoft 365 (fora do SharePoint a imagem aparece bloqueada se o navegador não estiver autenticado no SharePoint).
-O que já deixei preparado no index.html: se uma planilha trouxer o link completo (serverUrl + serverRelativeUrl ou coluna Foto_URL), o importador já captura automaticamente. Se você quiser subir fotos específicas depois, é só baixar a pasta de anexos do SharePoint ou me enviar que vinculamos, mas para o histórico das 217 vistorias elas já sobem completas com data, matrícula, CA e checklist assinado eletronicamente.
-3. Seleção e exclusão de várias vistorias de uma vez (index.html)
-
-Na aba inicial Painel → Arquivo Digital de Auditoria:
-
-Adicionei caixas de seleção (☑️) em cada linha e uma caixa no topo da tabela para marcar/desmarcar todas as visíveis.
-Adicionei um filtro rápido por tipo ao lado da busca:
-Todos os registros
-🧗 Somente Inspeções de Cinto
-📥 Somente Importados SharePoint
-🦺 Somente Fichas NR-06
-Ao marcar 1 ou mais vistorias, aparece uma barra vermelha com:
-Selecionar todos filtrados
-Limpar seleção
-🗑️ Excluir selecionados (N) → pede a Senha Admin uma única vez, mostra quantas inspeções/fichas serão removidas, registra tudo no Log de Exclusões e apaga do Firebase de uma só vez.
-Como publicar e subir a planilha
-Envie o novo index.html em https://github.com/gracietef-design/ssma-bavgru/upload/main e clique em Commit changes.
-Aguarde ~1 minuto, abra o aplicativo e aperte Ctrl + F5.
-(Caso você já tenha subido a planilha anterior com os itens reprovados): no Painel, filtre por 📥 Somente Importados SharePoint, marque o quadradinho do topo e clique em 🗑️ Excluir selecionados.
-Vá em Inspeção Cinto → 📥 Importar do SharePoint / Excel e selecione Inspecoes_Cinto_BAVGRU_LIMPO.csv.
-      if (!colab && email && MAPA_EMAIL_MATRICULA_BAVGRU[email]) {
-        const mat = MAPA_EMAIL_MATRICULA_BAVGRU[email];
-        colab = colaboradores.find(c => String(c.matricula) === String(mat));
-      }
-      if (colab) {
-        return `${colab.nome} (${colab.matricula}) - ${colab.funcao}`;
-      }
-      if (usuarioFirebase.displayName && usuarioFirebase.displayName.trim()) {
-        return usuarioFirebase.displayName.trim();
-      }
-      return usuarioFirebase.email || '';
+      });
     }
 
-    function preencherLiberadorLogado(forcar = false) {
-      const inp = document.getElementById('disp-liberador');
-      if (!inp) return;
-      const valor = obterLiberadorLogado();
-      if (!valor) return;
-      if (forcar || !inp.value.trim() || inp.dataset.autoPreenchido === 'true') {
-        inp.value = valor;
-        inp.dataset.autoPreenchido = 'true';
-      }
-    }
+    // --- 16. INICIALIZAÇÃO SEGURA ---
+    async function initApp() {
+      try {
+        const hoje = new Date();
+        const inspDataEl = document.getElementById('insp-data');
+        if (inspDataEl) inspDataEl.value = hoje.toISOString().slice(0, 10);
+        const pendMesEl = document.getElementById('pendencias-mes-ano');
+        if (pendMesEl) pendMesEl.value = hoje.toISOString().slice(0, 7);
 
-    function configurarMonitorAutenticacao() {
-      if (!authNuvem) {
-        iniciarSincronizacaoNuvem();
-        return;
-      }
-      authNuvem.onAuthStateChanged(user => {
-        usuarioFirebase = user || null;
-        const pill = document.getElementById('auth-user-pill');
-        const emailEl = document.getElementById('auth-user-email');
-
-        if (usuarioFirebase) {
-          fecharModalLoginFirebase();
-          ultimoErroNuvem = null;
-          if (pill) { pill.classList.remove('hidden'); pill.classList.add('flex'); }
-          if (emailEl) emailEl.textContent = '👤 ' + (usuarioFirebase.email || 'Autenticado');
-          preencherLiberadorLogado(true);
-          iniciarSincronizacaoNuvem();
-          atualizarStatusUINuvem();
-        } else {
-          pararSincronizacaoNuvem();
-          const inpLib = document.getElementById('disp-liberador');
-          if (inpLib && inpLib.dataset.autoPreenchido === 'true') {
-            inpLib.value = '';
-            inpLib.dataset.autoPreenchido = 'false';
-          }
-          if (pill) { pill.classList.add('hidden'); pill.classList.remove('flex'); }
-          if (emailEl) emailEl.textContent = '';
-          atualizarStatusUINuvem();
-          abrirModalLoginFirebase();
+        await carregarCacheLocalInicial();
+        if (bannerPwaFoiFechado() || (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)) {
+          fecharBannerInstalacao();
         }
+        document.getElementById('btn-fechar-pwa-x')?.addEventListener('click', fecharBannerInstalacao);
+        document.getElementById('btn-fechar-pwa-nao')?.addEventListener('click', fecharBannerInstalacao);
+        forcarAtualizacaoEstoqueBrim();
+        renderChecklistForm();
+        configurarCanvasAssinatura('canvas-disp');
+        configurarCanvasAssinatura('canvas-insp');
+        atualizarTudo();
+        atualizarStatusUINuvem();
+        configurarMonitorAutenticacao();
+
+        window.addEventListener('resize', redimensionarCanvas);
+        redimensionarCanvas();
+      } catch (err) {
+        console.error("Erro na inicialização da aplicação:", err);
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
